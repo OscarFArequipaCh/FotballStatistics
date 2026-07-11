@@ -1,0 +1,31 @@
+CREATE TABLE IF NOT EXISTS ligas (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nombre TEXT NOT NULL UNIQUE,
+    pais TEXT NOT NULL DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS equipos (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nombre TEXT NOT NULL UNIQUE,
+    liga_id INTEGER NOT NULL,
+    FOREIGN KEY (liga_id) REFERENCES ligas(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS partidos (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    liga_id INTEGER NOT NULL,
+    local_id INTEGER NOT NULL,
+    visitante_id INTEGER NOT NULL,
+    fecha TEXT NOT NULL,
+    goles_local INTEGER NOT NULL DEFAULT 0,
+    goles_visitante INTEGER NOT NULL DEFAULT 0,
+    corners_local INTEGER NOT NULL DEFAULT 0,
+    corners_visitante INTEGER NOT NULL DEFAULT 0,
+    tarjetas_local INTEGER NOT NULL DEFAULT 0,
+    tarjetas_visitante INTEGER NOT NULL DEFAULT 0,
+    faltas_local INTEGER NOT NULL DEFAULT 0,
+    faltas_visitante INTEGER NOT NULL DEFAULT 0,
+    FOREIGN KEY (liga_id) REFERENCES ligas(id) ON DELETE CASCADE,
+    FOREIGN KEY (local_id) REFERENCES equipos(id) ON DELETE CASCADE,
+    FOREIGN KEY (visitante_id) REFERENCES equipos(id) ON DELETE CASCADE
+);

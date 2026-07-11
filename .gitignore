@@ -1,0 +1,23 @@
+# Virtual environment
+.venv/
+
+# Python bytecode
+__pycache__/
+*.pyc
+*.pyo
+
+# Database (user data local, no debe ir al repo)
+football_stats.db
+
+# Archivos de referencia del proyecto
+*.xlsx
+Comparativa.png
+comparativa.html
+
+# macOS
+.DS_Store
+
+# Editor
+*.swp
+*.swo
+*~
