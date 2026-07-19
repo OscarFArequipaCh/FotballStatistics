@@ -23,11 +23,13 @@ class PanelStats(QWidget):
         layout.setContentsMargins(20, 20, 20, 20)
 
         header = QLabel("📊 Estadísticas")
-        header.setStyleSheet("font-size: 24px; font-weight: bold;")
+        header.setStyleSheet("font-size: 24px; font-weight: bold; color: #1a1a2e;")
         layout.addWidget(header)
 
         filtros = QHBoxLayout()
-        filtros.addWidget(QLabel("Filtrar por Liga:"))
+        lbl_filtrar = QLabel("Filtrar por Liga:")
+        lbl_filtrar.setStyleSheet("color: #333;")
+        filtros.addWidget(lbl_filtrar)
 
         self.combo_liga = QComboBox()
         self.combo_liga.addItem("Todas", None)
@@ -36,7 +38,9 @@ class PanelStats(QWidget):
         self.combo_liga.currentIndexChanged.connect(self.cargar_stats)
         filtros.addWidget(self.combo_liga)
 
-        filtros.addWidget(QLabel("Gráfico:"))
+        lbl_grafico = QLabel("Gráfico:")
+        lbl_grafico.setStyleSheet("color: #333;")
+        filtros.addWidget(lbl_grafico)
         self.combo_grafico = QComboBox()
         self.combo_grafico.addItem("Puntos", "puntos")
         self.combo_grafico.addItem("Prom. Goles a Favor", "prom_gf")
@@ -84,6 +88,7 @@ class PanelStats(QWidget):
 
         # Tabla de estadísticas por equipo
         self.tabla = QTableWidget()
+        self.tabla.setStyleSheet("color: #000;")
         headers = [
             "Equipo", "PJ", "PG", "PE", "PP",
             "GF", "GC", "DG", "Pts",

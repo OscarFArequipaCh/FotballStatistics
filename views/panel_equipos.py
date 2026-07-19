@@ -51,7 +51,7 @@ class PanelEquipos(QWidget):
         layout.setContentsMargins(20, 20, 20, 20)
 
         header = QLabel("🏃 Equipos")
-        header.setStyleSheet("font-size: 24px; font-weight: bold;")
+        header.setStyleSheet("font-size: 24px; font-weight: bold; color: #1a1a2e;")
         layout.addWidget(header)
 
         btn_layout = QHBoxLayout()
@@ -67,6 +67,7 @@ class PanelEquipos(QWidget):
         layout.addLayout(btn_layout)
 
         self.tabla = QTableWidget()
+        self.tabla.setStyleSheet("color: #000;")
         self.tabla.setColumnCount(3)
         self.tabla.setHorizontalHeaderLabels(["Nombre", "Liga", "ID Liga"])
         self.tabla.setColumnHidden(2, True)

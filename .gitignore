@@ -11,7 +11,8 @@ football_stats.db
 
 # Archivos de referencia del proyecto
 *.xlsx
-Comparativa.png
+*.docx
+*.png
 comparativa.html
 
 # macOS

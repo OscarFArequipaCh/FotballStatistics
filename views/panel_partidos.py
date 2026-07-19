@@ -123,18 +123,20 @@ class PanelPartidos(QWidget):
         layout.setContentsMargins(20, 20, 20, 20)
 
         header = QLabel("📋 Partidos")
-        header.setStyleSheet("font-size: 24px; font-weight: bold;")
+        header.setStyleSheet("font-size: 24px; font-weight: bold; color: #1a1a2e;")
         layout.addWidget(header)
 
         btn_layout = QHBoxLayout()
         btn_agregar = QPushButton("+ Agregar Partido")
         btn_editar = QPushButton("✏ Editar")
         btn_eliminar = QPushButton("🗑 Eliminar")
-        for b in (btn_agregar, btn_editar, btn_eliminar):
+        btn_importar_excel = QPushButton("📥 Importar Excel")
+        for b in (btn_agregar, btn_editar, btn_eliminar, btn_importar_excel):
             b.setStyleSheet("padding: 8px 16px;")
         btn_layout.addWidget(btn_agregar)
         btn_layout.addWidget(btn_editar)
         btn_layout.addWidget(btn_eliminar)
+        btn_layout.addWidget(btn_importar_excel)
         btn_layout.addStretch()
         layout.addLayout(btn_layout)
 
@@ -157,6 +159,7 @@ class PanelPartidos(QWidget):
         btn_agregar.clicked.connect(self._agregar)
         btn_editar.clicked.connect(self._editar)
         btn_eliminar.clicked.connect(self._eliminar)
+        btn_importar_excel.clicked.connect(self._importar_excel)
 
         self.cargar()
 
@@ -213,4 +216,11 @@ class PanelPartidos(QWidget):
         )
         if resp == QMessageBox.Yes:
             Partido.eliminar(pid)
+            self.cargar()
+
+    def _importar_excel(self):
+        from views.dialogo_importar import DialogoImportarExcel
+
+        dlg = DialogoImportarExcel(self)
+        if dlg.exec():
             self.cargar()
