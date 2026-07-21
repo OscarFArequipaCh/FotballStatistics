@@ -1,7 +1,12 @@
 import sqlite3
 import os
 
-DB_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), "football_stats.db")
+_DATA_DIR = os.path.join(
+    os.environ.get("APPDATA", os.path.join(os.path.expanduser("~"), ".local", "share")),
+    "FootballStatistics",
+)
+os.makedirs(_DATA_DIR, exist_ok=True)
+DB_PATH = os.path.join(_DATA_DIR, "football_stats.db")
 
 
 def obtener_conexion():
