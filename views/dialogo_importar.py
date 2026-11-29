@@ -92,7 +92,8 @@ class DialogoImportarExcel(QDialog):
         headers = [
             "#", "Liga", "Local", "Visitante", "Fecha",
             "Gol.L", "Gol.V", "Cor.L", "Cor.V",
-            "Tar.L", "Tar.V", "Fal.L", "Fal.V", "Errores",
+            "Tar.L", "Tar.V", "Fal.L", "Fal.V",
+            "GX.L", "GX.V", "Errores",
         ]
         self.tabla.setColumnCount(len(headers))
         self.tabla.setHorizontalHeaderLabels(headers)
@@ -113,6 +114,8 @@ class DialogoImportarExcel(QDialog):
                 str(f.get("tarjetas_visitante", "")),
                 str(f.get("faltas_local", "")),
                 str(f.get("faltas_visitante", "")),
+                str(f.get("gx_local", "")),
+                str(f.get("gx_visitante", "")),
                 "; ".join(f["errores"]),
             ]
             for j, texto in enumerate(items):

@@ -25,6 +25,8 @@ CREATE TABLE IF NOT EXISTS partidos (
     tarjetas_visitante INTEGER NOT NULL DEFAULT 0,
     faltas_local INTEGER NOT NULL DEFAULT 0,
     faltas_visitante INTEGER NOT NULL DEFAULT 0,
+    gx_local REAL NOT NULL DEFAULT 0,
+    gx_visitante REAL NOT NULL DEFAULT 0,
     FOREIGN KEY (liga_id) REFERENCES ligas(id) ON DELETE CASCADE,
     FOREIGN KEY (local_id) REFERENCES equipos(id) ON DELETE CASCADE,
     FOREIGN KEY (visitante_id) REFERENCES equipos(id) ON DELETE CASCADE

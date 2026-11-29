@@ -7,7 +7,7 @@ Aplicación de escritorio para gestión y análisis de estadísticas futbolísti
 - **Gestión de datos**: ligas, equipos y partidos con CRUD completo
 - **Estadísticas por equipo**: promedios, porcentajes de victoria, puntos por partido
 - **Comparación cara a cara**: dos equipos enfrentados con métricas por rol (local/visitante)
-- **Predicciones Poisson**: goles, corners, tarjetas y faltas con probabilidades Over/Under, ambos anotan, marcador más probable
+- **Predicciones Poisson**: goles, GX (goles esperados), corners, tarjetas y faltas con probabilidades Over/Under, ambos anotan, marcador más probable
 - **Importación masiva**: carga de partidos desde archivos Excel (.xlsx)
 
 ## Requisitos
@@ -42,13 +42,15 @@ La base de datos se crea automáticamente en `%APPDATA%/FootballStatistics/footb
 
 ## Formato Excel para importación
 
-| Liga | Local | Visitante | Fecha | Goles Local | Goles Visitante | Corners Local | Corners Visitante | Tarjetas Local | Tarjetas Visitante | Faltas Local | Faltas Visitante |
-|------|-------|-----------|-------|------------|----------------|--------------|------------------|---------------|------------------|-------------|-----------------|
-| La Liga | Barcelona | Real Madrid | 2026-03-15 | 2 | 1 | 6 | 4 | 3 | 2 | 12 | 14 |
+| Liga | Local | Visitante | Fecha | Goles Local | Goles Visitante | Corners Local | Corners Visitante | Tarjetas Local | Tarjetas Visitante | Faltas Local | Faltas Visitante | GX Local | GX Visitante |
+|------|-------|-----------|-------|------------|----------------|--------------|------------------|---------------|------------------|-------------|-----------------|----------|-------------|
+| La Liga | Barcelona | Real Madrid | 2026-03-15 | 2 | 1 | 6 | 4 | 3 | 2 | 12 | 14 | 1.65 | 1.10 |
 
 - Las **ligas y equipos** se crean automáticamente si no existen en la base de datos
-- Las columnas numéricas aceptan enteros >= 0
+- Las columnas numéricas (goles, corners, tarjetas, faltas) aceptan enteros >= 0
+- **GX** (goles esperados) acepta decimales, por ejemplo 1.65
 - La fecha se recomienda en formato YYYY-MM-DD
+- Los **partidos duplicados** (misma liga + local + visitante + fecha, ya existentes en la BD o repetidos dentro del mismo archivo) se detectan y se excluyen de la importación
 
 ## Empaquetar ejecutable
 

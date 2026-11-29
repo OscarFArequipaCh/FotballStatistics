@@ -40,7 +40,7 @@ class _CardCounter(QFrame):
 
 
 class _TeamCard(QFrame):
-    def __init__(self, rol_label, border_color, metric_label, parent=None):
+    def __init__(self, rol_label, border_color, metric_plural, parent=None):
         super().__init__(parent)
         self.setStyleSheet(f"""
             QFrame {{
@@ -56,8 +56,8 @@ class _TeamCard(QFrame):
         bars_layout = QHBoxLayout()
         bars_layout.setSpacing(10)
 
-        self.bar1 = _StatBar(f"{metric_label}s de {rol_label}", "#ef4444")
-        self.bar2 = _StatBar(f"Total {metric_label}s", "#3b82f6")
+        self.bar1 = _StatBar(f"{metric_plural} de {rol_label}", "#ef4444")
+        self.bar2 = _StatBar(f"Total {metric_plural}", "#3b82f6")
 
         bars_layout.addWidget(self.bar1)
         bars_layout.addWidget(self.bar2)
@@ -122,7 +122,7 @@ class _KpiBox(QFrame):
 
 
 class _PredictionPanel(QFrame):
-    def __init__(self, metric_label, parent=None):
+    def __init__(self, metric_plural, parent=None):
         super().__init__(parent)
         self.setStyleSheet("""
             QFrame {
@@ -136,7 +136,7 @@ class _PredictionPanel(QFrame):
         layout.setContentsMargins(20, 14, 20, 14)
         layout.setSpacing(12)
 
-        title = QLabel(f"⚡ Predicción de {metric_label}s")
+        title = QLabel(f"⚡ Predicción de {metric_plural}")
         title.setAlignment(Qt.AlignmentFlag.AlignCenter)
         f = QFont()
         f.setPointSize(16)
@@ -471,7 +471,7 @@ class PanelComparacion(QWidget):
         header.setStyleSheet("font-size: 24px; font-weight: bold;")
         layout.addWidget(header)
 
-        subtitle = QLabel("Selecciona una liga y dos equipos para ver predicciones y comparar estadísticas de goles, córners, tarjetas y faltas.")
+        subtitle = QLabel("Selecciona una liga y dos equipos para ver predicciones y comparar estadísticas de goles, córners, tarjetas, faltas y GX.")
         subtitle.setStyleSheet("font-size: 14px; color: #000; margin-bottom: 10px;")
         layout.addWidget(subtitle)
 
@@ -563,12 +563,13 @@ class PanelComparacion(QWidget):
         scroll_layout.addWidget(self.lbl_most_likely)
 
         # --- Other metric sections ---
-        for metric_key, metric_label, icon in [
-            ("corners", "Córner", "⚑"),
-            ("tarjetas", "Tarjeta", "🟨"),
-            ("faltas", "Falta", "⚠"),
+        for metric_key, metric_plural, icon in [
+            ("corners", "Córners", "⚑"),
+            ("tarjetas", "Tarjetas", "🟨"),
+            ("faltas", "Faltas", "⚠"),
+            ("gx", "GX", "🎯"),
         ]:
-            section_title = QLabel(f"{icon} Estadísticas de {metric_label}s")
+            section_title = QLabel(f"{icon} Estadísticas de {metric_plural}")
             section_title.setAlignment(Qt.AlignmentFlag.AlignCenter)
             f = QFont()
             f.setPointSize(20)
@@ -580,8 +581,8 @@ class PanelComparacion(QWidget):
             cards = QHBoxLayout()
             cards.setSpacing(20)
 
-            card_local = _TeamCard("Local", "#16a34a", metric_label)
-            card_visitante = _TeamCard("Visitante", "#2563eb", metric_label)
+            card_local = _TeamCard("Local", "#16a34a", metric_plural)
+            card_visitante = _TeamCard("Visitante", "#2563eb", metric_plural)
 
             cards.addWidget(card_local)
             cards.addWidget(card_visitante)
@@ -590,9 +591,9 @@ class PanelComparacion(QWidget):
             self._metric_sections[metric_key] = (card_local, card_visitante)
             self._cards.extend([card_local, card_visitante])
 
-            pred = _PredictionPanel(metric_label)
+            pred = _PredictionPanel(metric_plural)
             self._prediction_panels[metric_key] = pred
-            self._metric_labels[metric_key] = metric_label
+            self._metric_labels[metric_key] = metric_plural
             scroll_layout.addWidget(pred)
 
         footer = QFrame()
@@ -606,7 +607,7 @@ class PanelComparacion(QWidget):
         footer_layout = QVBoxLayout(footer)
         footer_label = QLabel(
             "Los resultados (G/E/P) corresponden a la cantidad de partidos en los que el "
-            "equipo obtuvo más, igual o menos córners, tarjetas o faltas que su rival "
+            "equipo obtuvo más, igual o menos córners, tarjetas, faltas o GX que su rival "
             "según su rol (local o visitante).\n\n"
             "La predicción usa el modelo: E = (promedio propio + promedio concedido rival) / 2 "
             "con distribución Poisson."

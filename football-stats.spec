@@ -8,6 +8,7 @@ a = Analysis(
     binaries=[],
     datas=[
         (str(Path("resources") / "styles.qss"), "resources"),
+        (str(Path("database") / "esquema.sql"), "database"),
     ],
     hiddenimports=[
         "pandas",

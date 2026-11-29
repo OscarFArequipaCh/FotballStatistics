@@ -51,6 +51,8 @@ class Estadisticas:
         tarjetas_visitante = sum(p["tarjetas_visitante"] for p in partidos)
         faltas_local = sum(p["faltas_local"] for p in partidos)
         faltas_visitante = sum(p["faltas_visitante"] for p in partidos)
+        gx_local = sum(p["gx_local"] for p in partidos)
+        gx_visitante = sum(p["gx_visitante"] for p in partidos)
 
         return {
             "total_partidos": total,
@@ -66,6 +68,9 @@ class Estadisticas:
             "prom_faltas_local": round(faltas_local / total, 2),
             "prom_faltas_visitante": round(faltas_visitante / total, 2),
             "prom_faltas_partido": round((faltas_local + faltas_visitante) / total, 2),
+            "prom_gx_local": round(gx_local / total, 2),
+            "prom_gx_visitante": round(gx_visitante / total, 2),
+            "prom_gx_partido": round((gx_local + gx_visitante) / total, 2),
         }
 
     def estadisticas_por_equipo(self):
@@ -73,7 +78,7 @@ class Estadisticas:
         stats = defaultdict(lambda: {
             "pj": 0, "pg": 0, "pe": 0, "pp": 0,
             "gf": 0, "gc": 0,
-            "corners": 0, "tarjetas": 0, "faltas": 0,
+            "corners": 0, "tarjetas": 0, "faltas": 0, "gx": 0.0,
             "puntos": 0,
             "pj_local": 0, "pj_visita": 0,
             "pg_local": 0, "pg_visita": 0,
@@ -102,6 +107,8 @@ class Estadisticas:
             stats[p["visitante_id"]]["tarjetas"] += p["tarjetas_visitante"]
             stats[p["local_id"]]["faltas"] += p["faltas_local"]
             stats[p["visitante_id"]]["faltas"] += p["faltas_visitante"]
+            stats[p["local_id"]]["gx"] += p["gx_local"]
+            stats[p["visitante_id"]]["gx"] += p["gx_visitante"]
 
             if goles_local > goles_vis:
                 stats[p["local_id"]]["pg"] += 1
@@ -146,6 +153,7 @@ class Estadisticas:
                 "prom_corners": round(s["corners"] / pj, 2) if pj else 0,
                 "prom_tarjetas": round(s["tarjetas"] / pj, 2) if pj else 0,
                 "prom_faltas": round(s["faltas"] / pj, 2) if pj else 0,
+                "prom_gx": round(s["gx"] / pj, 2) if pj else 0,
                 "porc_victorias": round(s["pg"] / pj * 100, 1) if pj else 0,
                 "pj_local": s["pj_local"],
                 "pj_visita": s["pj_visita"],
@@ -177,6 +185,7 @@ class Estadisticas:
             ("corners", "corners_local", "corners_visitante"),
             ("tarjetas", "tarjetas_local", "tarjetas_visitante"),
             ("faltas", "faltas_local", "faltas_visitante"),
+            ("gx", "gx_local", "gx_visitante"),
         ]
 
         # --- General stats for each team (all matches in league) ---
@@ -312,9 +321,10 @@ class Estadisticas:
             ("corners", "corners_local", "corners_visitante"),
             ("tarjetas", "tarjetas_local", "tarjetas_visitante"),
             ("faltas", "faltas_local", "faltas_visitante"),
+            ("gx", "gx_local", "gx_visitante"),
             ("goles", "goles_local", "goles_visitante"),
         ]
-        THRESHOLDS = {"corners": 9.5, "tarjetas": 5.5, "faltas": 22.5, "goles": 2.5}
+        THRESHOLDS = {"corners": 9.5, "tarjetas": 5.5, "faltas": 22.5, "gx": 2.5, "goles": 2.5}
 
         def get_avg(q, params):
             row = conn.execute(q, params).fetchone()

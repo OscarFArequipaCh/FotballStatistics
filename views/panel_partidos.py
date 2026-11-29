@@ -2,6 +2,7 @@ from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QTableWidget, QTableWidgetItem,
     QPushButton, QFormLayout, QDialog, QLabel, QHeaderView,
     QMessageBox, QDialogButtonBox, QComboBox, QSpinBox, QDateEdit,
+    QDoubleSpinBox,
 )
 from PySide6.QtCore import Qt, QDate
 from models.partido import Partido
@@ -61,6 +62,15 @@ class DialogoPartido(QDialog):
         layout.addRow("Faltas Local:", self.faltas_local)
         layout.addRow("Faltas Visitante:", self.faltas_visitante)
 
+        self.gx_local = QDoubleSpinBox()
+        self.gx_visitante = QDoubleSpinBox()
+        for s in (self.gx_local, self.gx_visitante):
+            s.setRange(0, 10)
+            s.setDecimals(2)
+            s.setSingleStep(0.1)
+        layout.addRow("GX Local:", self.gx_local)
+        layout.addRow("GX Visitante:", self.gx_visitante)
+
         if partido:
             self.combo_liga.setCurrentIndex(
                 self.combo_liga.findData(partido["liga_id"])
@@ -81,6 +91,8 @@ class DialogoPartido(QDialog):
             self.tarjetas_visitante.setValue(partido["tarjetas_visitante"])
             self.faltas_local.setValue(partido["faltas_local"])
             self.faltas_visitante.setValue(partido["faltas_visitante"])
+            self.gx_local.setValue(partido["gx_local"])
+            self.gx_visitante.setValue(partido["gx_visitante"])
         else:
             self._actualizar_equipos()
 
@@ -113,6 +125,8 @@ class DialogoPartido(QDialog):
             self.tarjetas_visitante.value(),
             self.faltas_local.value(),
             self.faltas_visitante.value(),
+            self.gx_local.value(),
+            self.gx_visitante.value(),
         )
 
 
@@ -147,6 +161,7 @@ class PanelPartidos(QWidget):
             "C.Local", "C.Vis",
             "T.Local", "T.Vis",
             "F.Local", "F.Vis",
+            "GX.Local", "GX.Vis",
         ]
         self.tabla.setColumnCount(len(headers))
         self.tabla.setHorizontalHeaderLabels(headers)
@@ -180,6 +195,8 @@ class PanelPartidos(QWidget):
             self.tabla.setItem(row, 8, QTableWidgetItem(str(p["tarjetas_visitante"])))
             self.tabla.setItem(row, 9, QTableWidgetItem(str(p["faltas_local"])))
             self.tabla.setItem(row, 10, QTableWidgetItem(str(p["faltas_visitante"])))
+            self.tabla.setItem(row, 11, QTableWidgetItem(str(p["gx_local"])))
+            self.tabla.setItem(row, 12, QTableWidgetItem(str(p["gx_visitante"])))
             self.tabla.item(row, 0).setData(Qt.UserRole, p["id"])
 
     def _partido_seleccionado(self):

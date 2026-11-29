@@ -8,7 +8,8 @@ class Partido:
               goles_local, goles_visitante,
               corners_local, corners_visitante,
               tarjetas_local, tarjetas_visitante,
-              faltas_local, faltas_visitante):
+              faltas_local, faltas_visitante,
+              gx_local, gx_visitante):
         conn = obtener_conexion()
         conn.execute(
             """INSERT INTO partidos
@@ -16,13 +17,15 @@ class Partido:
                 goles_local, goles_visitante,
                 corners_local, corners_visitante,
                 tarjetas_local, tarjetas_visitante,
-                faltas_local, faltas_visitante)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                faltas_local, faltas_visitante,
+                gx_local, gx_visitante)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (liga_id, local_id, visitante_id, fecha,
              goles_local, goles_visitante,
              corners_local, corners_visitante,
              tarjetas_local, tarjetas_visitante,
-             faltas_local, faltas_visitante),
+             faltas_local, faltas_visitante,
+             gx_local, gx_visitante),
         )
         conn.commit()
         conn.close()
@@ -65,7 +68,8 @@ class Partido:
                    goles_local, goles_visitante,
                    corners_local, corners_visitante,
                    tarjetas_local, tarjetas_visitante,
-                   faltas_local, faltas_visitante):
+                   faltas_local, faltas_visitante,
+                   gx_local, gx_visitante):
         conn = obtener_conexion()
         conn.execute(
             """UPDATE partidos SET
@@ -73,13 +77,15 @@ class Partido:
                goles_local=?, goles_visitante=?,
                corners_local=?, corners_visitante=?,
                tarjetas_local=?, tarjetas_visitante=?,
-               faltas_local=?, faltas_visitante=?
+               faltas_local=?, faltas_visitante=?,
+               gx_local=?, gx_visitante=?
                WHERE id=?""",
             (liga_id, local_id, visitante_id, fecha,
              goles_local, goles_visitante,
              corners_local, corners_visitante,
              tarjetas_local, tarjetas_visitante,
              faltas_local, faltas_visitante,
+             gx_local, gx_visitante,
              id),
         )
         conn.commit()
@@ -100,6 +106,7 @@ class Partido:
             "Corners Local", "Corners Visitante",
             "Tarjetas Local", "Tarjetas Visitante",
             "Faltas Local", "Faltas Visitante",
+            "GX Local", "GX Visitante",
         ]
 
         try:
@@ -120,6 +127,22 @@ class Partido:
                 return ""
             return str(v).strip()
 
+        conn = obtener_conexion()
+        rows = conn.execute(
+            """SELECT l.nombre AS liga, eq_local.nombre AS local,
+                      eq_vis.nombre AS visitante, p.fecha
+               FROM partidos p
+               JOIN ligas l ON p.liga_id = l.id
+               JOIN equipos eq_local ON p.local_id = eq_local.id
+               JOIN equipos eq_vis ON p.visitante_id = eq_vis.id"""
+        ).fetchall()
+        conn.close()
+        existentes = {
+            (r["liga"].lower(), r["local"].lower(), r["visitante"].lower(), r["fecha"])
+            for r in rows
+        }
+
+        vistos = set()
         filas = []
         for idx, row in df.iterrows():
             nro = idx + 2
@@ -138,6 +161,8 @@ class Partido:
             tarjetas_visitante = val(row[col_map["tarjetas visitante"]])
             faltas_local = val(row[col_map["faltas local"]])
             faltas_visitante = val(row[col_map["faltas visitante"]])
+            gx_local = val(row[col_map["gx local"]])
+            gx_visitante = val(row[col_map["gx visitante"]])
 
             if not liga:
                 errores.append("Liga: vacío")
@@ -160,6 +185,14 @@ class Partido:
                     errores.append(f"Fecha: inválida '{fecha_raw}'")
             else:
                 errores.append("Fecha: vacía")
+
+            if fecha:
+                clave = (liga.lower(), local.lower(), visitante.lower(), fecha)
+                if clave in existentes:
+                    errores.append("Duplicado: ya existe en la BD")
+                elif clave in vistos:
+                    errores.append("Duplicado: repetido en el archivo")
+                vistos.add(clave)
 
             campos_int = [
                 ("Goles Local", goles_local),
@@ -187,6 +220,26 @@ class Partido:
                     except ValueError:
                         errores.append(f"{name}: no es número ('{raw}')")
                         nums[key] = 0
+
+            campos_float = [
+                ("GX Local", gx_local),
+                ("GX Visitante", gx_visitante),
+            ]
+            for name, raw in campos_float:
+                key = name.lower().replace(" ", "_")
+                if raw == "":
+                    nums[key] = 0.0
+                else:
+                    try:
+                        v = round(float(raw), 2)
+                        if v < 0:
+                            errores.append(f"{name}: negativo ({raw})")
+                            nums[key] = 0.0
+                        else:
+                            nums[key] = v
+                    except ValueError:
+                        errores.append(f"{name}: no es número ('{raw}')")
+                        nums[key] = 0.0
 
             filas.append({
                 "nro": nro,
@@ -248,19 +301,29 @@ class Partido:
                         )
                         visitante_id = cursor.lastrowid
 
+                    existe = conn.execute(
+                        "SELECT 1 FROM partidos WHERE liga_id = ? AND local_id = ? AND visitante_id = ? AND fecha = ?",
+                        (liga_id, local_id, visitante_id, f["fecha"]),
+                    ).fetchone()
+                    if existe:
+                        errores.append({"fila": f["nro"], "mensaje": "duplicado en la BD"})
+                        continue
+
                     conn.execute(
                         """INSERT INTO partidos
                            (liga_id, local_id, visitante_id, fecha,
                             goles_local, goles_visitante,
                             corners_local, corners_visitante,
                             tarjetas_local, tarjetas_visitante,
-                            faltas_local, faltas_visitante)
-                           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                            faltas_local, faltas_visitante,
+                            gx_local, gx_visitante)
+                           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                         (liga_id, local_id, visitante_id, f["fecha"],
                          f["goles_local"], f["goles_visitante"],
                          f["corners_local"], f["corners_visitante"],
                          f["tarjetas_local"], f["tarjetas_visitante"],
-                         f["faltas_local"], f["faltas_visitante"]),
+                         f["faltas_local"], f["faltas_visitante"],
+                         f["gx_local"], f["gx_visitante"]),
                     )
                     importados += 1
                 except Exception as e:

@@ -49,6 +49,7 @@ class PanelStats(QWidget):
         self.combo_grafico.addItem("Prom. Corners", "prom_corners")
         self.combo_grafico.addItem("Prom. Tarjetas", "prom_tarjetas")
         self.combo_grafico.addItem("Prom. Faltas", "prom_faltas")
+        self.combo_grafico.addItem("Prom. GX", "prom_gx")
         self.combo_grafico.addItem("% Victorias", "porc_victorias")
         self.combo_grafico.currentIndexChanged.connect(self._actualizar_grafico)
         filtros.addWidget(self.combo_grafico)
@@ -64,6 +65,7 @@ class PanelStats(QWidget):
             ("prom_goles_partido", "Goles/Partido"),
             ("prom_corners_partido", "Corners/Partido"),
             ("prom_faltas_partido", "Faltas/Partido"),
+            ("prom_gx_partido", "GX/Partido"),
         ]:
             card = QFrame()
             card.setStyleSheet("""
@@ -94,7 +96,7 @@ class PanelStats(QWidget):
             "GF", "GC", "DG", "Pts",
             "Prom.Pts", "Prom.GF", "Prom.GC",
             "Prom.Corners", "Prom.Tarjetas",
-            "Prom.Faltas", "% Victorias",
+            "Prom.Faltas", "Prom.GX", "% Victorias",
         ]
         self.tabla.setColumnCount(len(headers))
         self.tabla.setHorizontalHeaderLabels(headers)
@@ -126,7 +128,7 @@ class PanelStats(QWidget):
                 "gf", "gc", "dg", "puntos",
                 "prom_puntos", "prom_gf", "prom_gc",
                 "prom_corners", "prom_tarjetas",
-                "prom_faltas", "porc_victorias",
+                "prom_faltas", "prom_gx", "porc_victorias",
             ]):
                 val = e.get(campo, "")
                 item = QTableWidgetItem(str(val))
