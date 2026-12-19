@@ -1,20 +1,26 @@
+from PySide6.QtCore import QSize, Qt
 from PySide6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QTableWidget, QTableWidgetItem,
-    QPushButton, QLineEdit, QFormLayout, QDialog, QLabel, QHeaderView,
-    QMessageBox, QDialogButtonBox, QComboBox,
+    QComboBox, QDialog, QDialogButtonBox, QFormLayout, QHBoxLayout,
+    QHeaderView, QLabel, QLineEdit, QMessageBox, QPushButton,
+    QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
 )
-from PySide6.QtCore import Qt
+
 from models.equipo import Equipo
 from models.liga import Liga
+from views.theme import standard_icon
 
 
 class DialogoEquipo(QDialog):
     def __init__(self, parent=None, equipo=None):
         super().__init__(parent)
         self.equipo = equipo
+        self.setObjectName("CrudDialog")
         self.setWindowTitle("Nuevo Equipo" if equipo is None else "Editar Equipo")
-        self.setMinimumWidth(400)
+        self.setMinimumWidth(420)
+
         layout = QFormLayout(self)
+        layout.setContentsMargins(18, 18, 18, 18)
+        layout.setSpacing(10)
 
         self.input_nombre = QLineEdit()
         self.combo_liga = QComboBox()
@@ -30,9 +36,8 @@ class DialogoEquipo(QDialog):
             if idx >= 0:
                 self.combo_liga.setCurrentIndex(idx)
 
-        buttons = QDialogButtonBox(
-            QDialogButtonBox.Ok | QDialogButtonBox.Cancel
-        )
+        buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        buttons.button(QDialogButtonBox.Cancel).setProperty("variant", "secondary")
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
         layout.addRow(buttons)
@@ -47,34 +52,52 @@ class DialogoEquipo(QDialog):
 class PanelEquipos(QWidget):
     def __init__(self):
         super().__init__()
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(20, 20, 20, 20)
 
-        header = QLabel("🏃 Equipos")
-        header.setStyleSheet("font-size: 24px; font-weight: bold; color: #1a1a2e;")
-        layout.addWidget(header)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(16, 12, 16, 16)
+        layout.setSpacing(10)
+
+        header_layout = QHBoxLayout()
+        header_layout.setSpacing(16)
+
+        titles = QVBoxLayout()
+        titles.setSpacing(2)
+        header = QLabel("Equipos")
+        header.setObjectName("PageTitle")
+        subtitle = QLabel("Gestiona los equipos y la liga a la que pertenecen.")
+        subtitle.setObjectName("PageSubtitle")
+        titles.addWidget(header)
+        titles.addWidget(subtitle)
+        header_layout.addLayout(titles)
+        header_layout.addStretch()
+
+        btn_agregar = self._action_button("Agregar Equipo", "SP_DialogApplyButton", "primary")
+        btn_editar = self._action_button("Editar", "SP_FileDialogDetailedView", "secondary")
+        btn_eliminar = self._action_button("Eliminar", "SP_TrashIcon", "danger", "SP_DialogCancelButton")
 
         btn_layout = QHBoxLayout()
-        btn_agregar = QPushButton("+ Agregar Equipo")
-        btn_editar = QPushButton("✏ Editar")
-        btn_eliminar = QPushButton("🗑 Eliminar")
-        for b in (btn_agregar, btn_editar, btn_eliminar):
-            b.setStyleSheet("padding: 8px 16px;")
+        btn_layout.setSpacing(8)
         btn_layout.addWidget(btn_agregar)
         btn_layout.addWidget(btn_editar)
         btn_layout.addWidget(btn_eliminar)
-        btn_layout.addStretch()
-        layout.addLayout(btn_layout)
+        header_layout.addLayout(btn_layout)
+        layout.addLayout(header_layout)
 
         self.tabla = QTableWidget()
-        self.tabla.setStyleSheet("color: #000;")
+        self.tabla.setObjectName("DataTable")
         self.tabla.setColumnCount(3)
         self.tabla.setHorizontalHeaderLabels(["Nombre", "Liga", "ID Liga"])
         self.tabla.setColumnHidden(2, True)
-        self.tabla.horizontalHeader().setStretchLastSection(True)
-        self.tabla.horizontalHeader().setSectionResizeMode(0, QHeaderView.Stretch)
+        self.tabla.verticalHeader().setVisible(False)
+        self.tabla.setAlternatingRowColors(True)
         self.tabla.setSelectionBehavior(QTableWidget.SelectRows)
         self.tabla.setEditTriggers(QTableWidget.NoEditTriggers)
+
+        table_header = self.tabla.horizontalHeader()
+        table_header.setStretchLastSection(False)
+        table_header.setSectionResizeMode(0, QHeaderView.Stretch)
+        table_header.setSectionResizeMode(1, QHeaderView.ResizeToContents)
+        table_header.setSectionResizeMode(2, QHeaderView.ResizeToContents)
         layout.addWidget(self.tabla)
 
         btn_agregar.clicked.connect(self._agregar)
@@ -82,6 +105,13 @@ class PanelEquipos(QWidget):
         btn_eliminar.clicked.connect(self._eliminar)
 
         self.cargar()
+
+    def _action_button(self, text, icon_name, variant, fallback="SP_FileIcon"):
+        btn = QPushButton(text)
+        btn.setProperty("variant", variant)
+        btn.setIcon(standard_icon(icon_name, fallback))
+        btn.setIconSize(QSize(16, 16))
+        return btn
 
     def cargar(self):
         self.tabla.setRowCount(0)
@@ -129,7 +159,7 @@ class PanelEquipos(QWidget):
             return
         resp = QMessageBox.question(
             self, "Confirmar", "¿Eliminar este equipo?",
-            QMessageBox.Yes | QMessageBox.No
+            QMessageBox.Yes | QMessageBox.No,
         )
         if resp == QMessageBox.Yes:
             Equipo.eliminar(eid)

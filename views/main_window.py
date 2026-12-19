@@ -1,9 +1,8 @@
+from PySide6.QtCore import QSize, Qt
 from PySide6.QtWidgets import (
-    QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
-    QPushButton, QStackedWidget, QLabel, QSizePolicy,
+    QFrame, QHBoxLayout, QLabel, QMainWindow, QPushButton,
+    QStackedWidget, QStyle, QVBoxLayout, QWidget,
 )
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QFont
 
 from views.panel_ligas import PanelLigas
 from views.panel_equipos import PanelEquipos
@@ -21,66 +20,64 @@ class MainWindow(QMainWindow):
 
     def _setup_ui(self):
         central = QWidget()
+        central.setObjectName("MainContent")
         self.setCentralWidget(central)
+
         layout = QHBoxLayout(central)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
 
-        menu = QWidget()
-        menu.setFixedWidth(200)
-        style = """
-            QWidget { background-color: #1a1a2e; }
-            QPushButton {
-                color: white; background: transparent;
-                border: none; padding: 15px 20px;
-                text-align: left; font-size: 14px;
-            }
-            QPushButton:hover { background-color: #16213e; }
-            QPushButton:checked { background-color: #0f3460; font-weight: bold; }
-            QLabel { color: white; }
-        """
-        menu.setStyleSheet(style)
+        menu = QFrame(central)
+        menu.setObjectName("Sidebar")
+        menu.setFixedWidth(190)
         menu_layout = QVBoxLayout(menu)
         menu_layout.setContentsMargins(0, 0, 0, 0)
         menu_layout.setSpacing(0)
 
-        title = QLabel("⚽ Stats")
-        title_font = QFont()
-        title_font.setPointSize(20)
-        title_font.setBold(True)
-        title.setFont(title_font)
+        title = QLabel("Football Stats", menu)
+        title.setObjectName("AppTitle")
         title.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        title.setStyleSheet("padding: 20px 0; color: #e94560;")
         menu_layout.addWidget(title)
 
+        nav_items = [
+            ("partidos", "Partidos", "SP_DialogOpenButton"),
+            ("equipos", "Equipos", "SP_FileDialogDetailedView"),
+            ("ligas", "Ligas", "SP_DialogApplyButton"),
+            ("stats", "Estadísticas", "SP_FileDialogInfoView"),
+            ("comparacion", "Comparación", "SP_FileDialogListView"),
+        ]
+
         self._nav_btns = {}
-        for key, label in [
-            ("partidos", "📋 Partidos"),
-            ("equipos", "🏃 Equipos"),
-            ("ligas", "🏆 Ligas"),
-            ("stats", "📊 Estadísticas"),
-            ("comparacion", "⚖ Comparación"),
-        ]:
-            btn = QPushButton(label)
+        for key, label, icon_name in nav_items:
+            btn = QPushButton(label, menu)
+            btn.setObjectName("NavButton")
             btn.setCheckable(True)
-            btn.clicked.connect(lambda checked, k=key: self._navigate(k))
+            btn.setIcon(self.style().standardIcon(getattr(QStyle, icon_name, QStyle.SP_FileIcon)))
+            btn.setIconSize(QSize(18, 18))
+            btn.clicked.connect(lambda checked=False, k=key: self._navigate(k))
             menu_layout.addWidget(btn)
             self._nav_btns[key] = btn
 
         menu_layout.addStretch()
 
-        self.stack = QStackedWidget()
+        self.stack = QStackedWidget(central)
+        self.stack.setObjectName("ContentStack")
+
         self.panel_partidos = PanelPartidos()
         self.panel_equipos = PanelEquipos()
         self.panel_ligas = PanelLigas()
         self.panel_stats = PanelStats()
         self.panel_comparacion = PanelComparacion()
 
-        self.stack.addWidget(self.panel_partidos)
-        self.stack.addWidget(self.panel_equipos)
-        self.stack.addWidget(self.panel_ligas)
-        self.stack.addWidget(self.panel_stats)
-        self.stack.addWidget(self.panel_comparacion)
+        self._pages = {
+            "partidos": self.panel_partidos,
+            "equipos": self.panel_equipos,
+            "ligas": self.panel_ligas,
+            "stats": self.panel_stats,
+            "comparacion": self.panel_comparacion,
+        }
+        for widget in self._pages.values():
+            self.stack.addWidget(widget)
 
         layout.addWidget(menu)
         layout.addWidget(self.stack)
@@ -88,16 +85,15 @@ class MainWindow(QMainWindow):
         self._navigate("partidos")
 
     def _navigate(self, key):
-        for k, btn in self._nav_btns.items():
-            btn.setChecked(k == key)
-        mapping = {
-            "partidos": 0,
-            "equipos": 1,
-            "ligas": 2,
-            "stats": 3,
-            "comparacion": 4,
-        }
-        idx = mapping.get(key, 0)
-        self.stack.setCurrentIndex(idx)
+        if key not in self._pages:
+            return
+
+        for item_key, btn in self._nav_btns.items():
+            btn.setChecked(item_key == key)
+
+        page = self._pages[key]
+        if self.stack.currentWidget() is not page:
+            self.stack.setCurrentWidget(page)
+
         if key == "stats":
             self.panel_stats.cargar_stats()

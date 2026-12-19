@@ -1,38 +1,39 @@
-from PySide6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QLabel, QComboBox,
-    QFrame, QProgressBar, QSizePolicy, QScrollArea,
-)
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QFont
+from PySide6.QtWidgets import (
+    QComboBox, QFrame, QHBoxLayout, QLabel, QProgressBar, QScrollArea,
+    QSizePolicy, QVBoxLayout, QWidget,
+)
+
 from controllers.estadisticas import Estadisticas
-from models.liga import Liga
 from models.equipo import Equipo
+from models.liga import Liga
+
+
+def _set_property(widget, name, value):
+    widget.setProperty(name, value)
+    widget.style().unpolish(widget)
+    widget.style().polish(widget)
 
 
 class _CardCounter(QFrame):
     def __init__(self, label_text, parent=None):
         super().__init__(parent)
+        self.setObjectName("CounterCard")
         self.setMinimumWidth(50)
-        self.setStyleSheet("""
-            QFrame {
-                background-color: white;
-                border: 1px solid #ddd;
-                border-radius: 6px;
-            }
-        """)
+
         layout = QVBoxLayout(self)
         layout.setContentsMargins(2, 2, 2, 2)
         layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.setSpacing(0)
 
         self.valor = QLabel("0")
+        self.valor.setObjectName("CounterValue")
         self.valor.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.valor.setStyleSheet("font-size: 16px; font-weight: bold; color: #0f3460;")
         layout.addWidget(self.valor)
 
         self.desc = QLabel(label_text)
+        self.desc.setObjectName("CounterLabel")
         self.desc.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.desc.setStyleSheet("font-size: 10px; color: #666;")
         layout.addWidget(self.desc)
 
     def set_valor(self, v):
@@ -42,22 +43,18 @@ class _CardCounter(QFrame):
 class _TeamCard(QFrame):
     def __init__(self, rol_label, border_color, metric_plural, parent=None):
         super().__init__(parent)
-        self.setStyleSheet(f"""
-            QFrame {{
-                background-color: white;
-                border: 2px solid {border_color};
-                border-radius: 12px;
-                padding: 10px;
-            }}
-        """)
+        self.setObjectName("TeamCard")
+        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
+        _set_property(self, "role", "local" if rol_label == "Local" else "visitante")
+
         layout = QVBoxLayout(self)
         layout.setSpacing(8)
 
         bars_layout = QHBoxLayout()
         bars_layout.setSpacing(10)
 
-        self.bar1 = _StatBar(f"{metric_plural} de {rol_label}", "#ef4444")
-        self.bar2 = _StatBar(f"Total {metric_plural}", "#3b82f6")
+        self.bar1 = _StatBar(f"{metric_plural} de {rol_label}", "danger")
+        self.bar2 = _StatBar(f"Total {metric_plural}", "accent")
 
         bars_layout.addWidget(self.bar1)
         bars_layout.addWidget(self.bar2)
@@ -96,25 +93,22 @@ class _KpiBox(QFrame):
     def __init__(self, label, color, parent=None):
         super().__init__(parent)
         self.setMinimumWidth(100)
-        self.setStyleSheet(f"""
-            QFrame {{
-                background-color: {color};
-                border-radius: 12px;
-                padding: 12px;
-            }}
-        """)
+        self.setObjectName("KpiBox")
+        kind = "local" if color == "#3b82f6" else "visitante" if color == "#f59e0b" else "total"
+        _set_property(self, "kind", kind)
+
         layout = QVBoxLayout(self)
         layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.setSpacing(4)
 
         self.lbl = QLabel(label)
+        self.lbl.setObjectName("KpiTitle")
         self.lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.lbl.setStyleSheet("font-size: 13px; color: rgba(255,255,255,0.9); font-weight: bold;")
         layout.addWidget(self.lbl)
 
         self.valor = QLabel("0.0")
+        self.valor.setObjectName("KpiValue")
         self.valor.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.valor.setStyleSheet("font-size: 36px; font-weight: bold; color: #fff;")
         layout.addWidget(self.valor)
 
     def set_valor(self, v):
@@ -124,30 +118,19 @@ class _KpiBox(QFrame):
 class _PredictionPanel(QFrame):
     def __init__(self, metric_plural, parent=None):
         super().__init__(parent)
-        self.setStyleSheet("""
-            QFrame {
-                background-color: #f8f9fc;
-                border: 1px solid #d0d5e0;
-                border-radius: 14px;
-                padding: 16px;
-            }
-        """)
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(20, 14, 20, 14)
-        layout.setSpacing(12)
+        self.setObjectName("PredictionPanel")
 
-        title = QLabel(f"⚡ Predicción de {metric_plural}")
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(14, 10, 14, 10)
+        layout.setSpacing(10)
+
+        title = QLabel(f"Predicción de {metric_plural}")
+        title.setObjectName("PredictionTitle")
         title.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        f = QFont()
-        f.setPointSize(16)
-        f.setBold(True)
-        title.setFont(f)
-        title.setStyleSheet("color: #0f3460; border: none;")
         layout.addWidget(title)
 
-        # KPI row
         kpi_row = QHBoxLayout()
-        kpi_row.setSpacing(18)
+        kpi_row.setSpacing(12)
 
         self.kpi_local = _KpiBox("Esperado Local", "#3b82f6")
         self.kpi_vis = _KpiBox("Esperado Visitante", "#f59e0b")
@@ -158,9 +141,8 @@ class _PredictionPanel(QFrame):
         kpi_row.addWidget(self.kpi_total)
         layout.addLayout(kpi_row)
 
-        # Over/Under row
         ou_row = QHBoxLayout()
-        ou_row.setSpacing(12)
+        ou_row.setSpacing(10)
 
         self.over_bar = _ProbBar("Over", "#22c55e")
         self.under_bar = _ProbBar("Under", "#ef4444")
@@ -169,7 +151,6 @@ class _PredictionPanel(QFrame):
         ou_row.addWidget(self.under_bar)
         layout.addLayout(ou_row)
 
-        # Team with most stat row
         self.team_bar = _TeamProbBar()
         layout.addWidget(self.team_bar)
 
@@ -199,38 +180,32 @@ class _PredictionPanel(QFrame):
 class _ProbBar(QFrame):
     def __init__(self, label, color, parent=None):
         super().__init__(parent)
-        self._color = color
         self._is_over = label == "Over"
+        self.setObjectName("ProbCard")
+        kind = "over" if self._is_over else "under"
+
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(4)
 
         header = QHBoxLayout()
         self.lbl = QLabel(f"{label} ")
-        self.lbl.setStyleSheet(f"font-size: 14px; color: {color}; font-weight: bold; border: none;")
+        self.lbl.setObjectName("ProbLabel")
+        _set_property(self.lbl, "kind", kind)
         header.addWidget(self.lbl)
         header.addStretch()
         self.pct = QLabel("0%")
-        self.pct.setStyleSheet("font-size: 14px; color: #555; font-weight: bold; border: none;")
+        self.pct.setObjectName("ProbPct")
         header.addWidget(self.pct)
         layout.addLayout(header)
 
         self.bar = QProgressBar()
+        self.bar.setObjectName("MetricBar")
+        _set_property(self.bar, "kind", kind)
         self.bar.setRange(0, 100)
         self.bar.setValue(0)
         self.bar.setTextVisible(False)
         self.bar.setFixedHeight(20)
-        self.bar.setStyleSheet(f"""
-            QProgressBar {{
-                background-color: #e0e0e0;
-                border-radius: 10px;
-                border: none;
-            }}
-            QProgressBar::chunk {{
-                background-color: {color};
-                border-radius: 10px;
-            }}
-        """)
         layout.addWidget(self.bar)
 
     def actualizar(self, prob, threshold):
@@ -253,30 +228,16 @@ class _TeamProbBar(QFrame):
         layout.setSpacing(6)
 
         self.lbl = QLabel("Seleccione equipos para ver predicción")
+        self.lbl.setObjectName("TeamProbLabel")
         self.lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.lbl.setStyleSheet("font-size: 13px; color: #888; font-weight: bold; border: none;")
         layout.addWidget(self.lbl)
 
         self.bar = QProgressBar()
+        self.bar.setObjectName("SegmentedBar")
         self.bar.setRange(0, 100)
         self.bar.setValue(0)
         self.bar.setTextVisible(True)
         self.bar.setFixedHeight(26)
-        self.bar.setStyleSheet("""
-            QProgressBar {
-                background-color: #e0e0e0;
-                border-radius: 13px;
-                border: none;
-                text-align: center;
-                font-size: 12px;
-                font-weight: bold;
-                color: #fff;
-            }
-            QProgressBar::chunk {
-                background-color: #3b82f6;
-                border-radius: 13px;
-            }
-        """)
         layout.addWidget(self.bar)
 
     def actualizar(self, local_nombre, prob_local, prob_draw, visit_nombre, prob_vis):
@@ -284,41 +245,29 @@ class _TeamProbBar(QFrame):
         if total == 0:
             self.limpiar()
             return
-        self.lbl.setText(f"🏆 {local_nombre}: {prob_local}%  |  Empate: {prob_draw}%  |  {visit_nombre}: {prob_vis}%")
+        self.lbl.setText(
+            f"{local_nombre}: {prob_local}%  |  Empate: {prob_draw}%  |  {visit_nombre}: {prob_vis}%"
+        )
 
         p_local = prob_local
         p_draw = prob_draw
         p_vis = prob_vis
 
-        # Build a segmented bar representation using a single progress bar
-        # Show the most likely team's color
         if p_local >= p_vis and p_local >= p_draw:
-            color = "#3b82f6"
+            winner = "local"
             bar_val = p_local
         elif p_vis >= p_local and p_vis >= p_draw:
-            color = "#f59e0b"
+            winner = "visitante"
             bar_val = p_vis
         else:
-            color = "#8b5cf6"
+            winner = "draw"
             bar_val = p_draw
 
         self.bar.setValue(int(bar_val))
-        self.bar.setStyleSheet(f"""
-            QProgressBar {{
-                background-color: #e0e0e0;
-                border-radius: 13px;
-                border: none;
-                text-align: center;
-                font-size: 12px;
-                font-weight: bold;
-                color: #fff;
-            }}
-            QProgressBar::chunk {{
-                background-color: {color};
-                border-radius: 13px;
-            }}
-        """)
-        self.bar.setFormat(f"{(local_nombre + ' ' if p_local >= p_draw and p_local >= p_vis else visit_nombre + ' ' if p_vis >= p_local and p_vis >= p_draw else 'Empate ')}{bar_val:.0f}%")
+        _set_property(self.bar, "winner", winner)
+        self.bar.setFormat(
+            f"{(local_nombre + ' ' if p_local >= p_draw and p_local >= p_vis else visit_nombre + ' ' if p_vis >= p_local and p_vis >= p_draw else 'Empate ')}{bar_val:.0f}%"
+        )
 
     def limpiar(self):
         self.lbl.setText("Seleccione equipos para ver predicción")
@@ -329,26 +278,20 @@ class _TeamProbBar(QFrame):
 class _DistribucionTable(QFrame):
     def __init__(self, equipo_label, rol, parent=None):
         super().__init__(parent)
-        self._rol = rol  # "local" or "visitante"
-        self.setStyleSheet("""
-            QFrame {
-                background-color: white;
-                border: 1px solid #d0d5e0;
-                border-radius: 10px;
-                padding: 10px;
-            }
-        """)
+        self._rol = rol
+        self.setObjectName("DistributionCard")
+
         layout = QVBoxLayout(self)
         layout.setSpacing(4)
 
         header = QLabel(equipo_label)
+        header.setObjectName("DistHeader")
         header.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        header.setStyleSheet("font-size: 14px; font-weight: bold; color: #0f3460; border: none;")
         layout.addWidget(header)
 
         sep = QFrame()
+        sep.setObjectName("Separator")
         sep.setFixedHeight(1)
-        sep.setStyleSheet("background-color: #e0e0e0; border: none;")
         layout.addWidget(sep)
 
         self.rows = []
@@ -357,32 +300,22 @@ class _DistribucionTable(QFrame):
             row.setSpacing(6)
 
             lbl_k = QLabel(str(k_display))
+            lbl_k.setObjectName("DistK")
             lbl_k.setFixedWidth(25)
             lbl_k.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            lbl_k.setStyleSheet("font-size: 12px; font-weight: bold; color: #333; border: none;")
 
             lbl_p = QLabel("--%")
+            lbl_p.setObjectName("DistP")
             lbl_p.setFixedWidth(42)
             lbl_p.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            lbl_p.setStyleSheet("font-size: 12px; color: #555; border: none;")
 
             bar = QProgressBar()
+            bar.setObjectName("MetricBar")
             bar.setRange(0, 100)
             bar.setValue(0)
             bar.setTextVisible(False)
             bar.setFixedHeight(14)
             bar.setFixedWidth(100)
-            bar.setStyleSheet("""
-                QProgressBar {
-                    background-color: #e0e0e0;
-                    border-radius: 8px;
-                    border: none;
-                }
-                QProgressBar::chunk {
-                    background-color: #3b82f6;
-                    border-radius: 8px;
-                }
-            """)
 
             row.addWidget(lbl_k)
             row.addWidget(lbl_p)
@@ -411,42 +344,34 @@ class _DistribucionTable(QFrame):
 class _StatBar(QFrame):
     def __init__(self, titulo, color, parent=None):
         super().__init__(parent)
-        self._color = color
+        self.setObjectName("StatBlock")
+
         layout = QVBoxLayout(self)
         layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.setSpacing(4)
 
         self.label = QLabel(titulo)
+        self.label.setObjectName("StatLabel")
         self.label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.label.setStyleSheet("font-size: 11px; color: #555; font-weight: bold;")
         layout.addWidget(self.label)
 
         self.valor = QLabel("0")
+        self.valor.setObjectName("StatValue")
         self.valor.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.valor.setStyleSheet("font-size: 30px; font-weight: bold; color: #0f3460;")
         layout.addWidget(self.valor)
 
         self.bar = QProgressBar()
+        self.bar.setObjectName("MetricBar")
+        _set_property(self.bar, "kind", color)
         self.bar.setRange(0, 100)
         self.bar.setValue(0)
         self.bar.setTextVisible(False)
         self.bar.setFixedHeight(18)
-        self.bar.setStyleSheet(f"""
-            QProgressBar {{
-                background-color: #e0e0e0;
-                border-radius: 12px;
-                border: none;
-            }}
-            QProgressBar::chunk {{
-                background-color: {color};
-                border-radius: 12px;
-            }}
-        """)
         layout.addWidget(self.bar)
 
         self.prom = QLabel("Promedio: 0.0")
+        self.prom.setObjectName("StatProm")
         self.prom.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.prom.setStyleSheet("font-size: 12px; color: #999;")
         layout.addWidget(self.prom)
 
     def set_valor(self, val, promedio, pct):
@@ -464,63 +389,64 @@ class PanelComparacion(QWidget):
     def __init__(self):
         super().__init__()
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(30, 25, 30, 25)
-        layout.setSpacing(0)
+        layout.setContentsMargins(16, 12, 16, 16)
+        layout.setSpacing(8)
 
-        header = QLabel("⚑ Comparación de Equipos")
-        header.setStyleSheet("font-size: 24px; font-weight: bold;")
+        header = QLabel("Comparación de Equipos")
+        header.setObjectName("PageTitle")
         layout.addWidget(header)
 
-        subtitle = QLabel("Selecciona una liga y dos equipos para ver predicciones y comparar estadísticas de goles, córners, tarjetas, faltas y GX.")
-        subtitle.setStyleSheet("font-size: 14px; color: #000; margin-bottom: 10px;")
+        subtitle = QLabel(
+            "Selecciona una liga y dos equipos para ver predicciones y comparar estadísticas "
+            "de goles, córners, tarjetas, faltas y GX."
+        )
+        subtitle.setObjectName("PageSubtitle")
         layout.addWidget(subtitle)
 
         scroll = QScrollArea()
+        scroll.setObjectName("ComparisonScroll")
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.NoFrame)
-        scroll.setStyleSheet("background: transparent;")
         layout.addWidget(scroll)
 
         scroll_content = QWidget()
+        scroll_content.setObjectName("ComparisonContent")
         scroll_layout = QVBoxLayout(scroll_content)
-        scroll_layout.setContentsMargins(0, 0, 0, 0)
-        scroll_layout.setSpacing(20)
+        scroll_layout.setContentsMargins(0, 0, 4, 0)
+        scroll_layout.setSpacing(10)
 
         selectors = QHBoxLayout()
-        selectors.setSpacing(25)
+        selectors.setSpacing(16)
 
         self.combo_liga = QComboBox()
-        self.combo_liga.setMinimumWidth(200)
-        self.combo_liga.setStyleSheet("padding: 8px 12px; color: #000; font-size: 14px;")
+        self.combo_liga.setMinimumWidth(180)
         selectors.addWidget(_field_widget("Liga", self.combo_liga))
 
         self.combo_visitante = QComboBox()
-        self.combo_visitante.setMinimumWidth(200)
-        self.combo_visitante.setStyleSheet("padding: 8px 12px; color: #000; font-size: 14px;")
+        self.combo_visitante.setMinimumWidth(180)
         selectors.addWidget(_field_widget("Equipo Visitante", self.combo_visitante))
 
         self.combo_local = QComboBox()
-        self.combo_local.setMinimumWidth(200)
-        self.combo_local.setStyleSheet("padding: 8px 12px; color: #000; font-size: 14px;")
+        self.combo_local.setMinimumWidth(180)
         selectors.addWidget(_field_widget("Equipo Local", self.combo_local))
 
         selectors.addStretch()
         scroll_layout.addLayout(selectors)
 
         team_row = QHBoxLayout()
-        team_row.setSpacing(20)
+        team_row.setSpacing(12)
         self.lbl_local_name = QLabel("Local: --")
-        self.lbl_local_name.setStyleSheet("font-size: 16px; font-weight: bold; color: #16a34a; border: none;")
+        self.lbl_local_name.setObjectName("TeamNameLocal")
         self.lbl_visitante_name = QLabel("Visitante: --")
-        self.lbl_visitante_name.setStyleSheet("font-size: 16px; font-weight: bold; color: #2563eb; border: none;")
+        self.lbl_visitante_name.setObjectName("TeamNameVisitante")
         team_row.addWidget(self.lbl_local_name)
         team_row.addStretch()
         team_row.addWidget(self.lbl_visitante_name)
         scroll_layout.addLayout(team_row)
 
         self.lbl_vacio = QLabel("Seleccione los equipos para ver la comparación")
+        self.lbl_vacio.setObjectName("EmptyState")
         self.lbl_vacio.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.lbl_vacio.setStyleSheet("font-size: 16px; color: #999; padding: 40px;")
         scroll_layout.addWidget(self.lbl_vacio)
 
         self._cards = []
@@ -528,14 +454,9 @@ class PanelComparacion(QWidget):
         self._prediction_panels = {}
         self._metric_labels = {}
 
-        # --- Goles section (at top) ---
-        goles_title = QLabel("⚽ Predicción de Goles")
+        goles_title = QLabel("Predicción de Goles")
+        goles_title.setObjectName("SectionTitle")
         goles_title.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        fg = QFont()
-        fg.setPointSize(20)
-        fg.setBold(True)
-        goles_title.setFont(fg)
-        goles_title.setStyleSheet("color: #0f3460; margin: 10px 0;")
         scroll_layout.addWidget(goles_title)
 
         self.pred_goles = _PredictionPanel("Gol")
@@ -543,12 +464,12 @@ class PanelComparacion(QWidget):
         scroll_layout.addWidget(self.pred_goles)
 
         self.lbl_both_none = QLabel("Ambos Anotan: --%  |  Nadie Anota: --%")
+        self.lbl_both_none.setObjectName("ResultLine")
         self.lbl_both_none.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.lbl_both_none.setStyleSheet("font-size: 14px; color: #555; padding: 6px; border: none;")
         scroll_layout.addWidget(self.lbl_both_none)
 
         dist_row = QHBoxLayout()
-        dist_row.setSpacing(20)
+        dist_row.setSpacing(12)
 
         self.dist_local = _DistribucionTable("Local", "local")
         self.dist_visitante = _DistribucionTable("Visitante", "visitante")
@@ -558,28 +479,23 @@ class PanelComparacion(QWidget):
         scroll_layout.addLayout(dist_row)
 
         self.lbl_most_likely = QLabel("Marcador más probable: --")
+        self.lbl_most_likely.setObjectName("HintLine")
         self.lbl_most_likely.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.lbl_most_likely.setStyleSheet("font-size: 13px; color: #888; font-style: italic; border: none;")
         scroll_layout.addWidget(self.lbl_most_likely)
 
-        # --- Other metric sections ---
-        for metric_key, metric_plural, icon in [
-            ("corners", "Córners", "⚑"),
-            ("tarjetas", "Tarjetas", "🟨"),
-            ("faltas", "Faltas", "⚠"),
-            ("gx", "GX", "🎯"),
+        for metric_key, metric_plural in [
+            ("corners", "Córners"),
+            ("tarjetas", "Tarjetas"),
+            ("faltas", "Faltas"),
+            ("gx", "GX"),
         ]:
-            section_title = QLabel(f"{icon} Estadísticas de {metric_plural}")
+            section_title = QLabel(f"Estadísticas de {metric_plural}")
+            section_title.setObjectName("SectionTitle")
             section_title.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            f = QFont()
-            f.setPointSize(20)
-            f.setBold(True)
-            section_title.setFont(f)
-            section_title.setStyleSheet("color: #0f3460; margin: 10px 0;")
             scroll_layout.addWidget(section_title)
 
             cards = QHBoxLayout()
-            cards.setSpacing(20)
+            cards.setSpacing(12)
 
             card_local = _TeamCard("Local", "#16a34a", metric_plural)
             card_visitante = _TeamCard("Visitante", "#2563eb", metric_plural)
@@ -597,13 +513,7 @@ class PanelComparacion(QWidget):
             scroll_layout.addWidget(pred)
 
         footer = QFrame()
-        footer.setStyleSheet("""
-            QFrame {
-                background-color: #f0f0f0;
-                border-radius: 10px;
-                padding: 15px;
-            }
-        """)
+        footer.setObjectName("FooterCard")
         footer_layout = QVBoxLayout(footer)
         footer_label = QLabel(
             "Los resultados (G/E/P) corresponden a la cantidad de partidos en los que el "
@@ -612,8 +522,8 @@ class PanelComparacion(QWidget):
             "La predicción usa el modelo: E = (promedio propio + promedio concedido rival) / 2 "
             "con distribución Poisson."
         )
+        footer_label.setObjectName("FooterText")
         footer_label.setWordWrap(True)
-        footer_label.setStyleSheet("color: #777; font-size: 13px;")
         footer_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         footer_layout.addWidget(footer_label)
         scroll_layout.addWidget(footer)
@@ -713,7 +623,7 @@ def _field_widget(label_text, combo):
     layout.setContentsMargins(0, 0, 0, 0)
     layout.setSpacing(5)
     lbl = QLabel(label_text)
-    lbl.setStyleSheet("font-weight: bold; font-size: 13px; color: #555;")
+    lbl.setObjectName("FieldLabel")
     layout.addWidget(lbl)
     layout.addWidget(combo)
     return w

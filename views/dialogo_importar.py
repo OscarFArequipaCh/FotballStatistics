@@ -1,55 +1,82 @@
-from PySide6.QtWidgets import (
-    QDialog, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit,
-    QPushButton, QTableWidget, QTableWidgetItem, QHeaderView,
-    QMessageBox, QFileDialog,
-)
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QColor
+from PySide6.QtWidgets import (
+    QFileDialog, QHBoxLayout, QHeaderView, QLabel, QLineEdit,
+    QMessageBox, QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout,
+    QDialog,
+)
+
+from views.theme import COLORS, standard_icon
 
 
 class DialogoImportarExcel(QDialog):
     def __init__(self, parent=None):
         super().__init__(parent)
         self._filas = []
-        self.setWindowTitle("📥 Importar Excel")
+        self.setObjectName("ImportDialog")
+        self.setWindowTitle("Importar Excel")
         self.setMinimumSize(1000, 600)
         self._setup_ui()
 
     def _setup_ui(self):
         layout = QVBoxLayout(self)
+        layout.setContentsMargins(16, 16, 16, 16)
+        layout.setSpacing(10)
 
-        # File selector
         file_layout = QHBoxLayout()
+        file_layout.setSpacing(8)
         file_layout.addWidget(QLabel("Archivo:"))
         self.txt_ruta = QLineEdit()
+        self.txt_ruta.setObjectName("FilePath")
         self.txt_ruta.setReadOnly(True)
         file_layout.addWidget(self.txt_ruta)
+
         btn_examinar = QPushButton("Examinar...")
+        btn_examinar.setProperty("variant", "secondary")
+        btn_examinar.setIcon(standard_icon("SP_DialogOpenButton"))
+        btn_examinar.setIconSize(QSize(16, 16))
         btn_examinar.clicked.connect(self._seleccionar_archivo)
         file_layout.addWidget(btn_examinar)
         layout.addLayout(file_layout)
 
-        # Status
         self.lbl_status = QLabel("Selecciona un archivo Excel (.xlsx) para comenzar.")
+        self.lbl_status.setObjectName("ImportStatus")
+        self.lbl_status.setProperty("status", "idle")
         layout.addWidget(self.lbl_status)
 
-        # Preview table
         self.tabla = QTableWidget()
+        self.tabla.setObjectName("DataTable")
         self.tabla.setEditTriggers(QTableWidget.NoEditTriggers)
         self.tabla.setSelectionBehavior(QTableWidget.SelectRows)
+        self.tabla.verticalHeader().setVisible(False)
+        self.tabla.setAlternatingRowColors(False)
         layout.addWidget(self.tabla)
 
-        # Buttons
         btn_layout = QHBoxLayout()
+        btn_layout.setSpacing(8)
         self.btn_importar = QPushButton("Importar")
+        self.btn_importar.setProperty("variant", "primary")
+        self.btn_importar.setIcon(standard_icon("SP_DialogApplyButton"))
+        self.btn_importar.setIconSize(QSize(16, 16))
         self.btn_importar.setEnabled(False)
         self.btn_importar.clicked.connect(self._importar)
+
         btn_cancelar = QPushButton("Cancelar")
+        btn_cancelar.setProperty("variant", "secondary")
+        btn_cancelar.setIcon(standard_icon("SP_DialogCancelButton"))
+        btn_cancelar.setIconSize(QSize(16, 16))
         btn_cancelar.clicked.connect(self.reject)
+
         btn_layout.addStretch()
         btn_layout.addWidget(self.btn_importar)
         btn_layout.addWidget(btn_cancelar)
         layout.addLayout(btn_layout)
+
+    def _set_status(self, text, status):
+        self.lbl_status.setText(text)
+        self.lbl_status.setProperty("status", status)
+        self.lbl_status.style().unpolish(self.lbl_status)
+        self.lbl_status.style().polish(self.lbl_status)
 
     def _seleccionar_archivo(self):
         ruta, _ = QFileDialog.getOpenFileName(
@@ -68,13 +95,13 @@ class DialogoImportarExcel(QDialog):
         filas = resultado["filas"]
 
         if not filas:
-            self.lbl_status.setText("El archivo está vacío o no se pudo leer.")
+            self._set_status("El archivo está vacío o no se pudo leer.", "error")
             self.btn_importar.setEnabled(False)
             self.tabla.setRowCount(0)
             return
 
         if filas[0]["nro"] == 0:
-            self.lbl_status.setText(f"Error: {filas[0]['errores'][0]}")
+            self._set_status(f"Error: {filas[0]['errores'][0]}", "error")
             self.btn_importar.setEnabled(False)
             self.tabla.setRowCount(0)
             return
@@ -83,8 +110,9 @@ class DialogoImportarExcel(QDialog):
         validas = [f for f in filas if f["valido"]]
         invalidas = [f for f in filas if not f["valido"]]
 
-        self.lbl_status.setText(
-            f"{len(filas)} filas leídas — {len(validas)} válidas, {len(invalidas)} con errores"
+        self._set_status(
+            f"{len(filas)} filas leídas — {len(validas)} válidas, {len(invalidas)} con errores",
+            "ok" if validas else "error",
         )
         self.btn_importar.setEnabled(len(validas) > 0)
         self.btn_importar.setText(f"Importar {len(validas)} partido(s)")
@@ -99,6 +127,7 @@ class DialogoImportarExcel(QDialog):
         self.tabla.setHorizontalHeaderLabels(headers)
         self.tabla.setRowCount(len(filas))
 
+        centered_columns = (0, 5, 6, 7, 8, 9, 10, 11, 12, 13)
         for i, f in enumerate(filas):
             items = [
                 str(f["nro"]),
@@ -118,22 +147,22 @@ class DialogoImportarExcel(QDialog):
                 str(f.get("gx_visitante", "")),
                 "; ".join(f["errores"]),
             ]
+            background = QColor(COLORS["danger_dark"] if not f["valido"] else COLORS["success_dark"])
             for j, texto in enumerate(items):
                 item = QTableWidgetItem(texto)
                 item.setFlags(item.flags() & ~Qt.ItemIsEditable)
+                if j in centered_columns:
+                    item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
+                item.setBackground(background)
                 self.tabla.setItem(i, j, item)
 
-            color = QColor("#ffe0e0") if not f["valido"] else QColor("#e0ffe0")
-            for j in range(self.tabla.columnCount()):
-                self.tabla.item(i, j).setBackground(color)
-
-        self.tabla.horizontalHeader().setSectionResizeMode(
-            self.tabla.columnCount() - 1, QHeaderView.Stretch
-        )
+        header = self.tabla.horizontalHeader()
+        header.setStretchLastSection(False)
+        header.setMinimumSectionSize(60)
+        for col in range(len(headers) - 1):
+            header.setSectionResizeMode(col, QHeaderView.ResizeToContents)
+        header.setSectionResizeMode(len(headers) - 1, QHeaderView.Stretch)
         self.tabla.resizeColumnsToContents()
-        self.tabla.horizontalHeader().setSectionResizeMode(
-            self.tabla.columnCount() - 1, QHeaderView.Stretch
-        )
 
     def _importar(self):
         from models.partido import Partido
