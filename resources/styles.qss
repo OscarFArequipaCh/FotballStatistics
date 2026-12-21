@@ -275,11 +275,13 @@ QFrame#KpiBox {
 }
 
 QFrame#KpiBox[kind="local"] {
-    background-color: @ACCENT@;
+    background-color: @SURFACE_ALT@;
+    border: 2px solid @ACCENT@;
 }
 
 QFrame#KpiBox[kind="visitante"] {
-    background-color: @ACCENT_TEAL@;
+    background-color: @SURFACE_ALT@;
+    border: 2px solid @ACCENT_TEAL@;
 }
 
 QFrame#KpiBox[kind="total"] {
@@ -506,4 +508,172 @@ QToolTip {
     color: @TEXT_PRIMARY@;
     border: 1px solid @BORDER@;
     padding: 4px 6px;
+}
+
+QTabWidget#ComparisonTabs::pane {
+    border: 1px solid @BORDER@;
+    border-radius: 8px;
+    background-color: @BG_BASE@;
+    top: -1px;
+}
+
+QTabBar::tab {
+    background-color: @BG_SIDEBAR@;
+    color: @TEXT_SECONDARY@;
+    border: 1px solid @BORDER@;
+    border-bottom: none;
+    border-top-left-radius: 6px;
+    border-top-right-radius: 6px;
+    padding: 8px 16px;
+    margin-right: 4px;
+    font-weight: 600;
+}
+
+QTabBar::tab:hover {
+    background-color: @SURFACE@;
+    color: @TEXT_PRIMARY@;
+}
+
+QTabBar::tab:selected {
+    background-color: @SURFACE@;
+    color: @TEXT_PRIMARY@;
+    border-color: @ACCENT@;
+    border-bottom: 2px solid @ACCENT@;
+}
+
+QLabel#KpiCaption {
+    color: @TEXT_SECONDARY@;
+    font-size: 10px;
+}
+
+QFrame#InfoCard {
+    background-color: @SURFACE@;
+    border: 1px solid @BORDER@;
+    border-radius: 8px;
+}
+
+QFrame#InfoCard[kind="success"] {
+    border: 1px solid @SUCCESS@;
+}
+
+QFrame#InfoCard[kind="danger"] {
+    border: 1px solid @DANGER@;
+}
+
+QFrame#InfoCard[kind="accent"] {
+    border: 1px solid @ACCENT@;
+}
+
+QLabel#InfoTitle {
+    color: @TEXT_SECONDARY@;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+QLabel#InfoValue {
+    color: @TEXT_PRIMARY@;
+    font-size: 20px;
+    font-weight: 700;
+}
+
+QLabel#ScoreValue {
+    color: @ACCENT_TEAL@;
+    font-size: 28px;
+    font-weight: 700;
+}
+
+QLabel#InfoCaption {
+    color: @TEXT_SECONDARY@;
+    font-size: 10px;
+}
+
+QFrame#SegmentedResultCard {
+    background-color: @SURFACE@;
+    border: 1px solid @BORDER@;
+    border-radius: 8px;
+}
+
+QLabel#SectionSubtitle {
+    color: @TEXT_PRIMARY@;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+QLabel#ResultLabelLocal {
+    color: @ACCENT@;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+QLabel#ResultLabelDraw {
+    color: @TEXT_SECONDARY@;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+QLabel#ResultLabelVisitante {
+    color: @ACCENT_TEAL@;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+QFrame#SegmentLocal {
+    background-color: @ACCENT@;
+    border-top-left-radius: 8px;
+    border-bottom-left-radius: 8px;
+}
+
+QFrame#SegmentDraw {
+    background-color: @TEXT_SECONDARY@;
+}
+
+QFrame#SegmentVisitante {
+    background-color: @ACCENT_TEAL@;
+    border-top-right-radius: 8px;
+    border-bottom-right-radius: 8px;
+}
+
+QLabel#CardHeader {
+    color: @TEXT_PRIMARY@;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+QLabel#StatValueCompact {
+    color: @TEXT_PRIMARY@;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+QLabel#TableHeaderCell {
+    color: @TEXT_SECONDARY@;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+QLabel#ResultRowLabel {
+    font-size: 12px;
+    font-weight: 700;
+}
+
+QLabel#ResultRowLabel[kind="success"] {
+    color: @SUCCESS@;
+}
+
+QLabel#ResultRowLabel[kind="draw"] {
+    color: @TEXT_SECONDARY@;
+}
+
+QLabel#ResultRowLabel[kind="danger"] {
+    color: @DANGER@;
+}
+
+QLabel#ResultCell {
+    color: @TEXT_PRIMARY@;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+QProgressBar#MetricBar[kind="visitante"]::chunk {
+    background-color: @ACCENT_TEAL@;
 }

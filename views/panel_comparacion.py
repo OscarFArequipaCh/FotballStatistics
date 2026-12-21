@@ -1,7 +1,7 @@
-from PySide6.QtCore import Qt
+﻿from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QComboBox, QFrame, QHBoxLayout, QLabel, QProgressBar, QScrollArea,
-    QSizePolicy, QVBoxLayout, QWidget,
+    QComboBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QProgressBar,
+    QScrollArea, QSizePolicy, QTabWidget, QVBoxLayout, QWidget,
 )
 
 from controllers.estadisticas import Estadisticas
@@ -15,186 +15,60 @@ def _set_property(widget, name, value):
     widget.style().polish(widget)
 
 
-class _CardCounter(QFrame):
-    def __init__(self, label_text, parent=None):
+class _KpiCard(QFrame):
+    def __init__(self, title, kind="total", parent=None):
         super().__init__(parent)
-        self.setObjectName("CounterCard")
-        self.setMinimumWidth(50)
-
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(2, 2, 2, 2)
-        layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        layout.setSpacing(0)
-
-        self.valor = QLabel("0")
-        self.valor.setObjectName("CounterValue")
-        self.valor.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        layout.addWidget(self.valor)
-
-        self.desc = QLabel(label_text)
-        self.desc.setObjectName("CounterLabel")
-        self.desc.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        layout.addWidget(self.desc)
-
-    def set_valor(self, v):
-        self.valor.setText(str(v))
-
-
-class _TeamCard(QFrame):
-    def __init__(self, rol_label, border_color, metric_plural, parent=None):
-        super().__init__(parent)
-        self.setObjectName("TeamCard")
-        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
-        _set_property(self, "role", "local" if rol_label == "Local" else "visitante")
-
-        layout = QVBoxLayout(self)
-        layout.setSpacing(8)
-
-        bars_layout = QHBoxLayout()
-        bars_layout.setSpacing(10)
-
-        self.bar1 = _StatBar(f"{metric_plural} de {rol_label}", "danger")
-        self.bar2 = _StatBar(f"Total {metric_plural}", "accent")
-
-        bars_layout.addWidget(self.bar1)
-        bars_layout.addWidget(self.bar2)
-        layout.addLayout(bars_layout)
-
-        counters_layout = QHBoxLayout()
-        counters_layout.setSpacing(4)
-        counters_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
-
-        self.c_gano = _CardCounter("Ganó")
-        self.c_empato = _CardCounter("Empató")
-        self.c_perdio = _CardCounter("Perdió")
-
-        counters_layout.addWidget(self.c_gano)
-        counters_layout.addWidget(self.c_empato)
-        counters_layout.addWidget(self.c_perdio)
-        layout.addLayout(counters_layout)
-
-    def actualizar(self, data):
-        self.bar1.set_valor(data["rol"], data["prom_rol"], data["pct_rol"])
-        self.bar2.set_valor(data["total"], data["prom_total"], data["pct_total"])
-
-        self.c_gano.set_valor(data["gano"])
-        self.c_empato.set_valor(data["empato"])
-        self.c_perdio.set_valor(data["perdio"])
-
-    def limpiar(self, rol_label):
-        self.bar1.limpiar()
-        self.bar2.limpiar()
-        self.c_gano.set_valor(0)
-        self.c_empato.set_valor(0)
-        self.c_perdio.set_valor(0)
-
-
-class _KpiBox(QFrame):
-    def __init__(self, label, color, parent=None):
-        super().__init__(parent)
-        self.setMinimumWidth(100)
         self.setObjectName("KpiBox")
-        kind = "local" if color == "#3b82f6" else "visitante" if color == "#f59e0b" else "total"
         _set_property(self, "kind", kind)
 
         layout = QVBoxLayout(self)
+        layout.setContentsMargins(10, 8, 10, 8)
+        layout.setSpacing(2)
         layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        layout.setSpacing(4)
 
-        self.lbl = QLabel(label)
-        self.lbl.setObjectName("KpiTitle")
-        self.lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        layout.addWidget(self.lbl)
+        self.title = QLabel(title)
+        self.title.setObjectName("KpiTitle")
+        self.title.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        layout.addWidget(self.title)
 
-        self.valor = QLabel("0.0")
-        self.valor.setObjectName("KpiValue")
-        self.valor.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        layout.addWidget(self.valor)
+        self.value = QLabel("--")
+        self.value.setObjectName("KpiValue")
+        self.value.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        layout.addWidget(self.value)
 
-    def set_valor(self, v):
-        self.valor.setText(str(v))
+        self.caption = QLabel("")
+        self.caption.setObjectName("KpiCaption")
+        self.caption.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.caption.hide()
+        layout.addWidget(self.caption)
 
-
-class _PredictionPanel(QFrame):
-    def __init__(self, metric_plural, parent=None):
-        super().__init__(parent)
-        self.setObjectName("PredictionPanel")
-
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(14, 10, 14, 10)
-        layout.setSpacing(10)
-
-        title = QLabel(f"Predicción de {metric_plural}")
-        title.setObjectName("PredictionTitle")
-        title.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        layout.addWidget(title)
-
-        kpi_row = QHBoxLayout()
-        kpi_row.setSpacing(12)
-
-        self.kpi_local = _KpiBox("Esperado Local", "#3b82f6")
-        self.kpi_vis = _KpiBox("Esperado Visitante", "#f59e0b")
-        self.kpi_total = _KpiBox("Total Esperado", "#0f3460")
-
-        kpi_row.addWidget(self.kpi_local)
-        kpi_row.addWidget(self.kpi_vis)
-        kpi_row.addWidget(self.kpi_total)
-        layout.addLayout(kpi_row)
-
-        ou_row = QHBoxLayout()
-        ou_row.setSpacing(10)
-
-        self.over_bar = _ProbBar("Over", "#22c55e")
-        self.under_bar = _ProbBar("Under", "#ef4444")
-
-        ou_row.addWidget(self.over_bar)
-        ou_row.addWidget(self.under_bar)
-        layout.addLayout(ou_row)
-
-        self.team_bar = _TeamProbBar()
-        layout.addWidget(self.team_bar)
-
-    def actualizar(self, data, local_nombre, visit_nombre):
-        self.kpi_local.set_valor(data["e_local"])
-        self.kpi_vis.set_valor(data["e_vis"])
-        self.kpi_total.set_valor(data["total"])
-
-        self.over_bar.actualizar(data["prob_over"], data["threshold"])
-        self.under_bar.actualizar(data["prob_under"], data["threshold"])
-
-        self.team_bar.actualizar(
-            local_nombre, data["prob_local_more"],
-            data["prob_draw"],
-            visit_nombre, data["prob_vis_more"],
-        )
-
-    def limpiar(self):
-        self.kpi_local.set_valor("--")
-        self.kpi_vis.set_valor("--")
-        self.kpi_total.set_valor("--")
-        self.over_bar.limpiar()
-        self.under_bar.limpiar()
-        self.team_bar.limpiar()
+    def set_value(self, value, caption=None):
+        self.value.setText(str(value))
+        if caption is None:
+            self.caption.hide()
+            self.caption.setText("")
+        else:
+            self.caption.setText(str(caption))
+            self.caption.show()
 
 
 class _ProbBar(QFrame):
-    def __init__(self, label, color, parent=None):
+    def __init__(self, label, kind, parent=None):
         super().__init__(parent)
-        self._is_over = label == "Over"
-        self.setObjectName("ProbCard")
-        kind = "over" if self._is_over else "under"
+        self._kind = kind
+        self._base_label = label
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(4)
 
         header = QHBoxLayout()
-        self.lbl = QLabel(f"{label} ")
+        self.lbl = QLabel(label)
         self.lbl.setObjectName("ProbLabel")
         _set_property(self.lbl, "kind", kind)
         header.addWidget(self.lbl)
         header.addStretch()
-        self.pct = QLabel("0%")
+        self.pct = QLabel("--%")
         self.pct.setObjectName("ProbPct")
         header.addWidget(self.pct)
         layout.addLayout(header)
@@ -205,89 +79,140 @@ class _ProbBar(QFrame):
         self.bar.setRange(0, 100)
         self.bar.setValue(0)
         self.bar.setTextVisible(False)
-        self.bar.setFixedHeight(20)
+        self.bar.setFixedHeight(16)
         layout.addWidget(self.bar)
 
-    def actualizar(self, prob, threshold):
-        prefix = "Over" if self._is_over else "Under"
-        self.lbl.setText(f"{prefix} {threshold}")
-        self.pct.setText(f"{prob}%")
-        self.bar.setValue(int(prob))
+    def set_value(self, value, suffix=""):
+        label = self._base_label if not suffix else f"{self._base_label} {suffix}"
+        self.lbl.setText(label)
+        self.pct.setText(f"{value}%")
+        self.bar.setValue(int(float(value)))
 
-    def limpiar(self):
-        self.lbl.setText("--")
-        self.pct.setText("0%")
+    def clear(self):
+        self.lbl.setText(self._base_label)
+        self.pct.setText("--%")
         self.bar.setValue(0)
 
 
-class _TeamProbBar(QFrame):
+class _InfoCard(QFrame):
+    def __init__(self, title, kind="neutral", parent=None):
+        super().__init__(parent)
+        self.setObjectName("InfoCard")
+        _set_property(self, "kind", kind)
+
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(10, 8, 10, 8)
+        layout.setSpacing(2)
+
+        self.title = QLabel(title)
+        self.title.setObjectName("InfoTitle")
+        self.title.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        layout.addWidget(self.title)
+
+        self.value = QLabel("--")
+        self.value.setObjectName("InfoValue")
+        self.value.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        layout.addWidget(self.value)
+
+        self.caption = QLabel("")
+        self.caption.setObjectName("InfoCaption")
+        self.caption.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.caption.hide()
+        layout.addWidget(self.caption)
+
+    def set_value(self, value, caption=None):
+        self.value.setText(str(value))
+        if caption:
+            self.caption.setText(str(caption))
+            self.caption.show()
+        else:
+            self.caption.hide()
+            self.caption.setText("")
+
+
+class _SegmentedResultBar(QFrame):
     def __init__(self, parent=None):
         super().__init__(parent)
+        self.setObjectName("SegmentedResultCard")
+
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 4, 0, 4)
+        layout.setContentsMargins(10, 8, 10, 8)
         layout.setSpacing(6)
 
-        self.lbl = QLabel("Seleccione equipos para ver predicción")
-        self.lbl.setObjectName("TeamProbLabel")
-        self.lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        layout.addWidget(self.lbl)
+        title = QLabel("Probabilidad de resultado")
+        title.setObjectName("SectionSubtitle")
+        title.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        layout.addWidget(title)
 
-        self.bar = QProgressBar()
-        self.bar.setObjectName("SegmentedBar")
-        self.bar.setRange(0, 100)
-        self.bar.setValue(0)
-        self.bar.setTextVisible(True)
-        self.bar.setFixedHeight(26)
-        layout.addWidget(self.bar)
+        labels = QHBoxLayout()
+        labels.setSpacing(6)
+        self.lbl_local = QLabel("Local: --%")
+        self.lbl_local.setObjectName("ResultLabelLocal")
+        self.lbl_local.setAlignment(Qt.AlignmentFlag.AlignLeft)
+        self.lbl_draw = QLabel("Empate: --%")
+        self.lbl_draw.setObjectName("ResultLabelDraw")
+        self.lbl_draw.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.lbl_vis = QLabel("Visitante: --%")
+        self.lbl_vis.setObjectName("ResultLabelVisitante")
+        self.lbl_vis.setAlignment(Qt.AlignmentFlag.AlignRight)
+        labels.addWidget(self.lbl_local, 1)
+        labels.addWidget(self.lbl_draw, 1)
+        labels.addWidget(self.lbl_vis, 1)
+        layout.addLayout(labels)
 
-    def actualizar(self, local_nombre, prob_local, prob_draw, visit_nombre, prob_vis):
-        total = prob_local + prob_draw + prob_vis
-        if total == 0:
-            self.limpiar()
-            return
-        self.lbl.setText(
-            f"{local_nombre}: {prob_local}%  |  Empate: {prob_draw}%  |  {visit_nombre}: {prob_vis}%"
-        )
+        bar_row = QHBoxLayout()
+        bar_row.setSpacing(2)
+        self.seg_local = QFrame()
+        self.seg_local.setObjectName("SegmentLocal")
+        self.seg_local.setFixedHeight(18)
+        self.seg_draw = QFrame()
+        self.seg_draw.setObjectName("SegmentDraw")
+        self.seg_draw.setFixedHeight(18)
+        self.seg_vis = QFrame()
+        self.seg_vis.setObjectName("SegmentVisitante")
+        self.seg_vis.setFixedHeight(18)
+        bar_row.addWidget(self.seg_local)
+        bar_row.addWidget(self.seg_draw)
+        bar_row.addWidget(self.seg_vis)
+        self._bar_layout = bar_row
+        layout.addLayout(bar_row)
 
-        p_local = prob_local
-        p_draw = prob_draw
-        p_vis = prob_vis
+        self.clear()
 
-        if p_local >= p_vis and p_local >= p_draw:
-            winner = "local"
-            bar_val = p_local
-        elif p_vis >= p_local and p_vis >= p_draw:
-            winner = "visitante"
-            bar_val = p_vis
-        else:
-            winner = "draw"
-            bar_val = p_draw
+    def set_values(self, local_name, local_pct, draw_pct, vis_name, vis_pct):
+        self.lbl_local.setText(f"{local_name}: {local_pct}%")
+        self.lbl_draw.setText(f"Empate: {draw_pct}%")
+        self.lbl_vis.setText(f"{vis_name}: {vis_pct}%")
+        vals = [max(0.0, float(local_pct)), max(0.0, float(draw_pct)), max(0.0, float(vis_pct))]
+        total = sum(vals) or 1.0
+        weights = [max(1, int(round(v * 1000 / total))) for v in vals]
+        self._bar_layout.setStretch(0, weights[0])
+        self._bar_layout.setStretch(1, weights[1])
+        self._bar_layout.setStretch(2, weights[2])
 
-        self.bar.setValue(int(bar_val))
-        _set_property(self.bar, "winner", winner)
-        self.bar.setFormat(
-            f"{(local_nombre + ' ' if p_local >= p_draw and p_local >= p_vis else visit_nombre + ' ' if p_vis >= p_local and p_vis >= p_draw else 'Empate ')}{bar_val:.0f}%"
-        )
+    def clear(self):
+        self.lbl_local.setText("Local: --%")
+        self.lbl_draw.setText("Empate: --%")
+        self.lbl_vis.setText("Visitante: --%")
+        self._bar_layout.setStretch(0, 1)
+        self._bar_layout.setStretch(1, 1)
+        self._bar_layout.setStretch(2, 1)
 
-    def limpiar(self):
-        self.lbl.setText("Seleccione equipos para ver predicción")
-        self.bar.setValue(0)
-        self.bar.setFormat("")
-
-
-class _DistribucionTable(QFrame):
-    def __init__(self, equipo_label, rol, parent=None):
+class _DistributionCard(QFrame):
+    def __init__(self, title, role, parent=None):
         super().__init__(parent)
-        self._rol = rol
+        self._role = role
         self.setObjectName("DistributionCard")
+        _set_property(self, "role", role)
 
         layout = QVBoxLayout(self)
+        layout.setContentsMargins(10, 8, 10, 8)
         layout.setSpacing(4)
 
-        header = QLabel(equipo_label)
-        header.setObjectName("DistHeader")
-        header.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        layout.addWidget(header)
+        self.header = QLabel(title)
+        self.header.setObjectName("DistHeader")
+        self.header.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        layout.addWidget(self.header)
 
         sep = QFrame()
         sep.setObjectName("Separator")
@@ -298,98 +223,174 @@ class _DistribucionTable(QFrame):
         for k_display in [0, 1, 2, 3, "4+"]:
             row = QHBoxLayout()
             row.setSpacing(6)
-
             lbl_k = QLabel(str(k_display))
             lbl_k.setObjectName("DistK")
-            lbl_k.setFixedWidth(25)
+            lbl_k.setFixedWidth(22)
             lbl_k.setAlignment(Qt.AlignmentFlag.AlignCenter)
-
             lbl_p = QLabel("--%")
             lbl_p.setObjectName("DistP")
             lbl_p.setFixedWidth(42)
-            lbl_p.setAlignment(Qt.AlignmentFlag.AlignCenter)
-
+            lbl_p.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
             bar = QProgressBar()
             bar.setObjectName("MetricBar")
+            _set_property(bar, "kind", "visitante" if role == "visitante" else "accent")
             bar.setRange(0, 100)
             bar.setValue(0)
             bar.setTextVisible(False)
-            bar.setFixedHeight(14)
-            bar.setFixedWidth(100)
-
+            bar.setFixedHeight(12)
             row.addWidget(lbl_k)
             row.addWidget(lbl_p)
-            row.addWidget(bar)
+            row.addWidget(bar, 1)
             layout.addLayout(row)
-            self.rows.append((lbl_k, lbl_p, bar))
+            self.rows.append((k_display, lbl_p, bar))
 
-    def actualizar(self, distribucion_list):
-        prob_key = "prob_local" if self._rol == "local" else "prob_vis"
-        for i, k_display in enumerate([0, 1, 2, 3, "4+"]):
-            _, lbl_p, bar = self.rows[i]
+    def set_title(self, title):
+        self.header.setText(title)
+
+    def set_values(self, distribucion_list):
+        prob_key = "prob_local" if self._role == "local" else "prob_vis"
+        for i, (k_display, lbl_p, bar) in enumerate(self.rows):
             if k_display == "4+":
                 prob = sum(d[prob_key] for d in distribucion_list if d["k"] >= 4)
             else:
                 match = [d for d in distribucion_list if d["k"] == k_display]
                 prob = match[0][prob_key] if match else 0
             lbl_p.setText(f"{prob:.1f}%")
-            bar.setValue(int(prob))
+            bar.setValue(int(round(prob)))
 
-    def limpiar(self):
+    def clear(self):
         for _, lbl_p, bar in self.rows:
             lbl_p.setText("--%")
             bar.setValue(0)
 
 
-class _StatBar(QFrame):
-    def __init__(self, titulo, color, parent=None):
+class _MetricHistoryCard(QFrame):
+    def __init__(self, role_label, parent=None):
         super().__init__(parent)
-        self.setObjectName("StatBlock")
+        self.role = "local" if role_label == "Local" else "visitante"
+        self.setObjectName("TeamCard")
+        _set_property(self, "role", self.role)
 
         layout = QVBoxLayout(self)
-        layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        layout.setContentsMargins(10, 8, 10, 8)
         layout.setSpacing(4)
 
-        self.label = QLabel(titulo)
-        self.label.setObjectName("StatLabel")
-        self.label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        layout.addWidget(self.label)
+        self.title = QLabel(role_label)
+        self.title.setObjectName("CardHeader")
+        self.title.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        layout.addWidget(self.title)
 
-        self.valor = QLabel("0")
-        self.valor.setObjectName("StatValue")
-        self.valor.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        layout.addWidget(self.valor)
+        self.name = QLabel("--")
+        self.name.setObjectName("TeamNameLocal" if self.role == "local" else "TeamNameVisitante")
+        self.name.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        layout.addWidget(self.name)
 
-        self.bar = QProgressBar()
-        self.bar.setObjectName("MetricBar")
-        _set_property(self.bar, "kind", color)
-        self.bar.setRange(0, 100)
-        self.bar.setValue(0)
-        self.bar.setTextVisible(False)
-        self.bar.setFixedHeight(18)
-        layout.addWidget(self.bar)
+        grid = QGridLayout()
+        grid.setHorizontalSpacing(8)
+        grid.setVerticalSpacing(4)
 
-        self.prom = QLabel("Promedio: 0.0")
-        self.prom.setObjectName("StatProm")
-        self.prom.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        layout.addWidget(self.prom)
+        self.value_role = self._add_row(grid, 0, "Cantidad en rol")
+        self.value_total = self._add_row(grid, 1, "Total registrado")
+        self.value_prom_role = self._add_row(grid, 2, "Promedio en rol")
+        self.value_prom_total = self._add_row(grid, 3, "Promedio total")
+        layout.addLayout(grid)
 
-    def set_valor(self, val, promedio, pct):
-        self.valor.setText(str(val))
-        self.bar.setValue(min(pct, 100))
-        self.prom.setText(f"Promedio: {promedio}")
+    def _add_row(self, grid, row, label):
+        lbl = QLabel(label)
+        lbl.setObjectName("StatLabel")
+        val = QLabel("--")
+        val.setObjectName("StatValueCompact")
+        val.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        grid.addWidget(lbl, row, 0)
+        grid.addWidget(val, row, 1)
+        return val
 
-    def limpiar(self):
-        self.valor.setText("0")
-        self.bar.setValue(0)
-        self.prom.setText("Promedio: 0.0")
+    def set_team_name(self, name):
+        self.name.setText(name)
 
+    def set_values(self, data):
+        self.value_role.setText(str(data.get("rol", 0)))
+        self.value_total.setText(str(data.get("total", 0)))
+        self.value_prom_role.setText(str(data.get("prom_rol", 0)))
+        self.value_prom_total.setText(str(data.get("prom_total", 0)))
+
+    def clear(self):
+        self.name.setText("--")
+        for w in (self.value_role, self.value_total, self.value_prom_role, self.value_prom_total):
+            w.setText("--")
+
+
+class _ResultHistoryCard(QFrame):
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setObjectName("Card")
+
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(10, 8, 10, 8)
+        layout.setSpacing(4)
+
+        title = QLabel("Historial de resultados")
+        title.setObjectName("SectionSubtitle")
+        title.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        layout.addWidget(title)
+
+        grid = QGridLayout()
+        grid.setHorizontalSpacing(10)
+        grid.setVerticalSpacing(4)
+        hdr_result = QLabel("Resultado")
+        hdr_local = QLabel("Local")
+        hdr_vis = QLabel("Visitante")
+        for i, hdr in enumerate((hdr_result, hdr_local, hdr_vis)):
+            hdr.setObjectName("TableHeaderCell")
+            hdr.setAlignment(Qt.AlignmentFlag.AlignCenter if i else Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+            grid.addWidget(hdr, 0, i)
+
+        self.cells = {}
+        for row, (key, label, kind) in enumerate([
+            ("gano", "Ganó", "success"),
+            ("empato", "Empató", "draw"),
+            ("perdio", "Perdió", "danger"),
+        ], start=1):
+            name = QLabel(label)
+            name.setObjectName("ResultRowLabel")
+            _set_property(name, "kind", kind)
+            local = QLabel("--")
+            local.setObjectName("ResultCell")
+            local.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            vis = QLabel("--")
+            vis.setObjectName("ResultCell")
+            vis.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            grid.addWidget(name, row, 0)
+            grid.addWidget(local, row, 1)
+            grid.addWidget(vis, row, 2)
+            self.cells[key] = (local, vis)
+
+        layout.addLayout(grid)
+
+    def set_values(self, local_data, visit_data):
+        for key, (local_lbl, vis_lbl) in self.cells.items():
+            local_lbl.setText(str(local_data.get(key, 0)))
+            vis_lbl.setText(str(visit_data.get(key, 0)))
+
+    def clear(self):
+        for local_lbl, vis_lbl in self.cells.values():
+            local_lbl.setText("--")
+            vis_lbl.setText("--")
 
 class PanelComparacion(QWidget):
     def __init__(self):
         super().__init__()
+        self._metric_order = ["corners", "tarjetas", "faltas", "gx"]
+        self._metric_labels = {
+            "goles": "Goles",
+            "corners": "Córners",
+            "tarjetas": "Tarjetas",
+            "faltas": "Faltas",
+            "gx": "GX",
+        }
+
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(16, 12, 16, 16)
+        layout.setContentsMargins(16, 12, 16, 12)
         layout.setSpacing(8)
 
         header = QLabel("Comparación de Equipos")
@@ -397,145 +398,170 @@ class PanelComparacion(QWidget):
         layout.addWidget(header)
 
         subtitle = QLabel(
-            "Selecciona una liga y dos equipos para ver predicciones y comparar estadísticas "
-            "de goles, córners, tarjetas, faltas y GX."
+            "Selecciona liga y equipos para comparar rendimiento, probabilidades y predicciones por categoría."
         )
         subtitle.setObjectName("PageSubtitle")
+        subtitle.setWordWrap(True)
         layout.addWidget(subtitle)
 
-        scroll = QScrollArea()
-        scroll.setObjectName("ComparisonScroll")
-        scroll.setWidgetResizable(True)
-        scroll.setFrameShape(QFrame.NoFrame)
-        layout.addWidget(scroll)
-
-        scroll_content = QWidget()
-        scroll_content.setObjectName("ComparisonContent")
-        scroll_layout = QVBoxLayout(scroll_content)
-        scroll_layout.setContentsMargins(0, 0, 4, 0)
-        scroll_layout.setSpacing(10)
-
         selectors = QHBoxLayout()
-        selectors.setSpacing(16)
-
+        selectors.setSpacing(12)
         self.combo_liga = QComboBox()
         self.combo_liga.setMinimumWidth(180)
         selectors.addWidget(_field_widget("Liga", self.combo_liga))
-
-        self.combo_visitante = QComboBox()
-        self.combo_visitante.setMinimumWidth(180)
-        selectors.addWidget(_field_widget("Equipo Visitante", self.combo_visitante))
 
         self.combo_local = QComboBox()
         self.combo_local.setMinimumWidth(180)
         selectors.addWidget(_field_widget("Equipo Local", self.combo_local))
 
+        self.combo_visitante = QComboBox()
+        self.combo_visitante.setMinimumWidth(180)
+        selectors.addWidget(_field_widget("Equipo Visitante", self.combo_visitante))
         selectors.addStretch()
-        scroll_layout.addLayout(selectors)
+        layout.addLayout(selectors)
 
-        team_row = QHBoxLayout()
-        team_row.setSpacing(12)
-        self.lbl_local_name = QLabel("Local: --")
-        self.lbl_local_name.setObjectName("TeamNameLocal")
-        self.lbl_visitante_name = QLabel("Visitante: --")
-        self.lbl_visitante_name.setObjectName("TeamNameVisitante")
-        team_row.addWidget(self.lbl_local_name)
-        team_row.addStretch()
-        team_row.addWidget(self.lbl_visitante_name)
-        scroll_layout.addLayout(team_row)
+        self.tabs = QTabWidget()
+        self.tabs.setObjectName("ComparisonTabs")
+        self.tabs.setDocumentMode(True)
+        layout.addWidget(self.tabs, 1)
 
-        self.lbl_vacio = QLabel("Seleccione los equipos para ver la comparación")
-        self.lbl_vacio.setObjectName("EmptyState")
-        self.lbl_vacio.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        scroll_layout.addWidget(self.lbl_vacio)
+        self.goals_view = self._build_goals_tab()
+        self.tabs.addTab(self.goals_view["root"], "Goles")
 
-        self._cards = []
-        self._metric_sections = {}
-        self._prediction_panels = {}
-        self._metric_labels = {}
-
-        goles_title = QLabel("Predicción de Goles")
-        goles_title.setObjectName("SectionTitle")
-        goles_title.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        scroll_layout.addWidget(goles_title)
-
-        self.pred_goles = _PredictionPanel("Gol")
-        self._prediction_panels["goles"] = self.pred_goles
-        scroll_layout.addWidget(self.pred_goles)
-
-        self.lbl_both_none = QLabel("Ambos Anotan: --%  |  Nadie Anota: --%")
-        self.lbl_both_none.setObjectName("ResultLine")
-        self.lbl_both_none.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        scroll_layout.addWidget(self.lbl_both_none)
-
-        dist_row = QHBoxLayout()
-        dist_row.setSpacing(12)
-
-        self.dist_local = _DistribucionTable("Local", "local")
-        self.dist_visitante = _DistribucionTable("Visitante", "visitante")
-
-        dist_row.addWidget(self.dist_local)
-        dist_row.addWidget(self.dist_visitante)
-        scroll_layout.addLayout(dist_row)
-
-        self.lbl_most_likely = QLabel("Marcador más probable: --")
-        self.lbl_most_likely.setObjectName("HintLine")
-        self.lbl_most_likely.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        scroll_layout.addWidget(self.lbl_most_likely)
-
-        for metric_key, metric_plural in [
-            ("corners", "Córners"),
-            ("tarjetas", "Tarjetas"),
-            ("faltas", "Faltas"),
-            ("gx", "GX"),
-        ]:
-            section_title = QLabel(f"Estadísticas de {metric_plural}")
-            section_title.setObjectName("SectionTitle")
-            section_title.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            scroll_layout.addWidget(section_title)
-
-            cards = QHBoxLayout()
-            cards.setSpacing(12)
-
-            card_local = _TeamCard("Local", "#16a34a", metric_plural)
-            card_visitante = _TeamCard("Visitante", "#2563eb", metric_plural)
-
-            cards.addWidget(card_local)
-            cards.addWidget(card_visitante)
-            scroll_layout.addLayout(cards)
-
-            self._metric_sections[metric_key] = (card_local, card_visitante)
-            self._cards.extend([card_local, card_visitante])
-
-            pred = _PredictionPanel(metric_plural)
-            self._prediction_panels[metric_key] = pred
-            self._metric_labels[metric_key] = metric_plural
-            scroll_layout.addWidget(pred)
-
-        footer = QFrame()
-        footer.setObjectName("FooterCard")
-        footer_layout = QVBoxLayout(footer)
-        footer_label = QLabel(
-            "Los resultados (G/E/P) corresponden a la cantidad de partidos en los que el "
-            "equipo obtuvo más, igual o menos córners, tarjetas, faltas o GX que su rival "
-            "según su rol (local o visitante).\n\n"
-            "La predicción usa el modelo: E = (promedio propio + promedio concedido rival) / 2 "
-            "con distribución Poisson."
-        )
-        footer_label.setObjectName("FooterText")
-        footer_label.setWordWrap(True)
-        footer_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        footer_layout.addWidget(footer_label)
-        scroll_layout.addWidget(footer)
-
-        scroll_layout.addStretch()
-        scroll.setWidget(scroll_content)
+        self.metric_views = {}
+        for key in self._metric_order:
+            view = self._build_metric_tab(key, self._metric_labels[key])
+            self.metric_views[key] = view
+            self.tabs.addTab(view["root"], self._metric_labels[key])
 
         self.combo_liga.currentIndexChanged.connect(self._on_liga_change)
-        self.combo_visitante.currentIndexChanged.connect(self._actualizar)
         self.combo_local.currentIndexChanged.connect(self._actualizar)
+        self.combo_visitante.currentIndexChanged.connect(self._actualizar)
 
         self._cargar_ligas()
+        self._limpiar_tarjetas()
+
+    def _wrap_scroll(self, content):
+        scroll = QScrollArea()
+        scroll.setObjectName("ComparisonScroll")
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.NoFrame)
+        scroll.setWidget(content)
+        return scroll
+
+    def _build_goals_tab(self):
+        content = QWidget()
+        content.setObjectName("ComparisonContent")
+        root_layout = QVBoxLayout(content)
+        root_layout.setContentsMargins(4, 4, 4, 4)
+        root_layout.setSpacing(8)
+
+        top = QHBoxLayout()
+        top.setSpacing(10)
+        kpi_local = _KpiCard("Esperado local", "local")
+        kpi_vis = _KpiCard("Esperado visitante", "visitante")
+        kpi_total = _KpiCard("Total esperado", "total")
+        for w in (kpi_local, kpi_vis, kpi_total):
+            top.addWidget(w, 1)
+        root_layout.addLayout(top)
+
+        prob_grid = QGridLayout()
+        prob_grid.setHorizontalSpacing(10)
+        prob_grid.setVerticalSpacing(8)
+        over = _ProbBar("Over", "over")
+        under = _ProbBar("Under", "under")
+        both = _InfoCard("Ambos anotan", "success")
+        none = _InfoCard("Nadie anota", "danger")
+        prob_grid.addWidget(_wrap_card(over), 0, 0)
+        prob_grid.addWidget(_wrap_card(under), 0, 1)
+        prob_grid.addWidget(both, 1, 0)
+        prob_grid.addWidget(none, 1, 1)
+        root_layout.addLayout(prob_grid)
+
+        result_bar = _SegmentedResultBar()
+        root_layout.addWidget(result_bar)
+
+        dist_row = QHBoxLayout()
+        dist_row.setSpacing(10)
+        dist_local = _DistributionCard("Local", "local")
+        dist_vis = _DistributionCard("Visitante", "visitante")
+        dist_row.addWidget(dist_local, 1)
+        dist_row.addWidget(dist_vis, 1)
+        root_layout.addLayout(dist_row)
+
+        score_card = _InfoCard("Marcador más probable", "accent")
+        score_card.value.setObjectName("ScoreValue")
+        root_layout.addWidget(score_card)
+
+        root_layout.addStretch()
+        return {
+            "root": self._wrap_scroll(content),
+            "kpi_local": kpi_local,
+            "kpi_vis": kpi_vis,
+            "kpi_total": kpi_total,
+            "over": over,
+            "under": under,
+            "both": both,
+            "none": none,
+            "result_bar": result_bar,
+            "dist_local": dist_local,
+            "dist_vis": dist_vis,
+            "score": score_card,
+        }
+
+    def _build_metric_tab(self, key, label):
+        content = QWidget()
+        content.setObjectName("ComparisonContent")
+        root_layout = QVBoxLayout(content)
+        root_layout.setContentsMargins(4, 4, 4, 4)
+        root_layout.setSpacing(8)
+
+        hist_row = QHBoxLayout()
+        hist_row.setSpacing(10)
+        hist_local = _MetricHistoryCard("Local")
+        hist_vis = _MetricHistoryCard("Visitante")
+        hist_row.addWidget(hist_local, 1)
+        hist_row.addWidget(hist_vis, 1)
+        root_layout.addLayout(hist_row)
+
+        result_card = _ResultHistoryCard()
+        root_layout.addWidget(result_card)
+
+        pred_row = QHBoxLayout()
+        pred_row.setSpacing(10)
+        kpi_local = _KpiCard("Esperado local", "local")
+        kpi_vis = _KpiCard("Esperado visitante", "visitante")
+        kpi_total = _KpiCard("Total esperado", "total")
+        for w in (kpi_local, kpi_vis, kpi_total):
+            pred_row.addWidget(w, 1)
+        root_layout.addLayout(pred_row)
+
+        ou_row = QHBoxLayout()
+        ou_row.setSpacing(10)
+        over = _ProbBar("Over", "over")
+        under = _ProbBar("Under", "under")
+        ou_row.addWidget(_wrap_card(over), 1)
+        ou_row.addWidget(_wrap_card(under), 1)
+        root_layout.addLayout(ou_row)
+
+        result_bar = _SegmentedResultBar()
+        root_layout.addWidget(result_bar)
+
+        root_layout.addStretch()
+        return {
+            "root": self._wrap_scroll(content),
+            "label": label,
+            "key": key,
+            "hist_local": hist_local,
+            "hist_vis": hist_vis,
+            "result_card": result_card,
+            "kpi_local": kpi_local,
+            "kpi_vis": kpi_vis,
+            "kpi_total": kpi_total,
+            "over": over,
+            "under": under,
+            "result_bar": result_bar,
+        }
 
     def _cargar_ligas(self):
         self.combo_liga.clear()
@@ -545,83 +571,121 @@ class PanelComparacion(QWidget):
 
     def _on_liga_change(self):
         liga_id = self.combo_liga.currentData()
-        self.combo_visitante.clear()
         self.combo_local.clear()
-        self.combo_visitante.addItem("Seleccionar Equipo", None)
+        self.combo_visitante.clear()
         self.combo_local.addItem("Seleccionar Equipo", None)
+        self.combo_visitante.addItem("Seleccionar Equipo", None)
         if liga_id is not None:
             for eq in Equipo.listar_por_liga(liga_id):
-                self.combo_visitante.addItem(eq["nombre"], eq["id"])
                 self.combo_local.addItem(eq["nombre"], eq["id"])
+                self.combo_visitante.addItem(eq["nombre"], eq["id"])
         self._limpiar_tarjetas()
 
     def _limpiar_tarjetas(self):
-        for card_local, card_visitante in self._metric_sections.values():
-            card_local.limpiar("Local")
-            card_visitante.limpiar("Visitante")
-        for pred in self._prediction_panels.values():
-            pred.limpiar()
-        self.dist_local.limpiar()
-        self.dist_visitante.limpiar()
-        self.lbl_local_name.setText("Local: --")
-        self.lbl_visitante_name.setText("Visitante: --")
-        self.lbl_both_none.setText("Ambos Anotan: --%  |  Nadie Anota: --%")
-        self.lbl_most_likely.setText("Marcador más probable: --")
-        self.lbl_vacio.show()
+        gv = self.goals_view
+        gv["kpi_local"].set_value("--", "Local")
+        gv["kpi_vis"].set_value("--", "Visitante")
+        gv["kpi_total"].set_value("--", "Partido")
+        gv["over"].clear()
+        gv["under"].clear()
+        gv["both"].set_value("--%")
+        gv["none"].set_value("--%")
+        gv["result_bar"].clear()
+        gv["dist_local"].clear()
+        gv["dist_vis"].clear()
+        gv["dist_local"].set_title("Local")
+        gv["dist_vis"].set_title("Visitante")
+        gv["score"].set_value("--", "Selecciona equipos para ver la predicción")
+
+        for key, view in self.metric_views.items():
+            view["hist_local"].clear()
+            view["hist_vis"].clear()
+            view["result_card"].clear()
+            view["kpi_local"].set_value("--", "Local")
+            view["kpi_vis"].set_value("--", "Visitante")
+            view["kpi_total"].set_value("--", "Partido")
+            view["over"].clear()
+            view["under"].clear()
+            view["result_bar"].clear()
 
     def _actualizar(self):
         vid = self.combo_visitante.currentData()
         lid = self.combo_local.currentData()
         liga_id = self.combo_liga.currentData()
 
-        if vid is None or lid is None or vid == lid:
+        if vid is None or lid is None:
             self._limpiar_tarjetas()
-            if vid is not None and lid is not None and vid == lid:
-                self.lbl_vacio.setText("Los equipos deben ser distintos")
-                self.lbl_vacio.show()
+            self.goals_view["score"].set_value("--", "Selecciona liga y equipos para ver la comparación")
             return
 
-        self.lbl_vacio.hide()
+        if vid == lid:
+            self._limpiar_tarjetas()
+            self.goals_view["score"].set_value("--", "Los equipos deben ser distintos")
+            return
 
         data = Estadisticas.comparar_equipos(lid, vid, liga_id)
-        if data is None:
-            self.lbl_vacio.setText("No hay datos para estos equipos")
-            self.lbl_vacio.show()
+        pred = Estadisticas.predecir_enfrentamiento(lid, vid, liga_id)
+        if data is None or pred is None:
+            self._limpiar_tarjetas()
+            self.goals_view["score"].set_value("--", "No hay datos para estos equipos")
             return
 
-        self.lbl_local_name.setText(f"Local: {data['local']['nombre']}")
-        self.lbl_visitante_name.setText(f"Visitante: {data['visitante']['nombre']}")
+        local_name = data["local"]["nombre"]
+        visit_name = data["visitante"]["nombre"]
 
-        for metric_key, (card_local, card_visitante) in self._metric_sections.items():
-            card_local.actualizar(data["local"][metric_key])
-            card_visitante.actualizar(data["visitante"][metric_key])
+        gv = self.goals_view
+        g = pred["goles"]
+        gv["kpi_local"].set_value(g["e_local"], local_name)
+        gv["kpi_vis"].set_value(g["e_vis"], visit_name)
+        gv["kpi_total"].set_value(g["total"], "Partido")
+        gv["over"].set_value(g["prob_over"], g["threshold"])
+        gv["under"].set_value(g["prob_under"], g["threshold"])
+        gv["both"].set_value(f"{g['prob_both_score']}%")
+        gv["none"].set_value(f"{g['prob_none_score']}%")
+        gv["result_bar"].set_values(local_name, g["prob_local_more"], g["prob_draw"], visit_name, g["prob_vis_more"])
+        gv["dist_local"].set_title(local_name)
+        gv["dist_vis"].set_title(visit_name)
+        gv["dist_local"].set_values(g["distribucion"])
+        gv["dist_vis"].set_values(g["distribucion"])
+        ml = g["most_likely_score"]
+        gv["score"].set_value(f"{ml['local']} - {ml['visitante']}", f"Probabilidad: {ml['prob'] * 100:.1f}%")
 
-        pred = Estadisticas.predecir_enfrentamiento(lid, vid, liga_id)
-        if pred:
-            for metric_key, panel in self._prediction_panels.items():
-                panel.actualizar(
-                    pred[metric_key],
-                    pred["local"]["nombre"],
-                    pred["visitante"]["nombre"],
-                )
+        for key, view in self.metric_views.items():
+            local_metric = data["local"][key]
+            visit_metric = data["visitante"][key]
+            pred_metric = pred[key]
 
-            g = pred["goles"]
-            self.lbl_both_none.setText(
-                f"Ambos Anotan: {g['prob_both_score']}%  |  Nadie Anota: {g['prob_none_score']}%"
+            view["hist_local"].set_team_name(local_name)
+            view["hist_vis"].set_team_name(visit_name)
+            view["hist_local"].set_values(local_metric)
+            view["hist_vis"].set_values(visit_metric)
+            view["result_card"].set_values(local_metric, visit_metric)
+
+            view["kpi_local"].set_value(pred_metric["e_local"], local_name)
+            view["kpi_vis"].set_value(pred_metric["e_vis"], visit_name)
+            view["kpi_total"].set_value(pred_metric["total"], "Partido")
+            view["over"].set_value(pred_metric["prob_over"], pred_metric["threshold"])
+            view["under"].set_value(pred_metric["prob_under"], pred_metric["threshold"])
+            view["result_bar"].set_values(
+                local_name, pred_metric["prob_local_more"], pred_metric["prob_draw"], visit_name, pred_metric["prob_vis_more"]
             )
-            self.dist_local.actualizar(g["distribucion"])
-            self.dist_visitante.actualizar(g["distribucion"])
-            ml = g["most_likely_score"]
-            self.lbl_most_likely.setText(
-                f"Marcador más probable: {ml['local']}-{ml['visitante']} ({ml['prob']}%)"
-            )
+
+
+def _wrap_card(widget):
+    card = QFrame()
+    card.setObjectName("Card")
+    layout = QVBoxLayout(card)
+    layout.setContentsMargins(10, 8, 10, 8)
+    layout.setSpacing(0)
+    layout.addWidget(widget)
+    return card
 
 
 def _field_widget(label_text, combo):
     w = QWidget()
     layout = QVBoxLayout(w)
     layout.setContentsMargins(0, 0, 0, 0)
-    layout.setSpacing(5)
+    layout.setSpacing(4)
     lbl = QLabel(label_text)
     lbl.setObjectName("FieldLabel")
     layout.addWidget(lbl)
